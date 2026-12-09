@@ -24,26 +24,26 @@ class SignUpForm(UserCreationForm):
         strip=False                                                                      
     )                                                                            
                                                                                      
-class Meta(UserCreationForm.Meta):                                           
-    model = User                                                             
-    fields = ('username', 'email', 'phone_number')                           
+    class Meta(UserCreationForm.Meta):                                           
+        model = User                                                             
+        fields = ('username', 'email', 'phone_number')                           
                                                                                      
-    def clean_email(self):                                                       
-        email = self.cleaned_data.get('email', '').strip().lower()               
-        if User.objects.filter(email__iexact=email).exists():                    
-            raise forms.ValidationError('An account with this email already exists.')                                                            
-        return email                                                             
+        def clean_email(self):                                                       
+            email = self.cleaned_data.get('email', '').strip().lower()               
+            if User.objects.filter(email__iexact=email).exists():                    
+                raise forms.ValidationError('An account with this email already exists.')                                                            
+            return email                                                             
                                                                                      
-    def clean_phone_number(self):                                                
-        phone = self.cleaned_data.get('phone_number')                            
-        if not phone:                                                            
-            return None                                                          
-        phone = phone.strip()                                                    
-        if not phone.isdigit() or len(phone) != 10:                              
-            raise forms.ValidationError('Enter a valid 10-digit phone number.')  
-        if User.objects.filter(phone_number=phone).exists():                     
-            raise forms.ValidationError('This phone number is already registered.')                                                        
-        return phone                                                             
+        def clean_phone_number(self):                                                
+            phone = self.cleaned_data.get('phone_number')                            
+            if not phone:                                                            
+                return None                                                          
+            phone = phone.strip()                                                    
+            if not phone.isdigit() or len(phone) != 10:                              
+                raise forms.ValidationError('Enter a valid 10-digit phone number.')  
+            if User.objects.filter(phone_number=phone).exists():                     
+                raise forms.ValidationError('This phone number is already registered.')                                                        
+            return phone                                                             
                                                                                      
                                                                                      
 class LoginForm(AuthenticationForm):                                             
