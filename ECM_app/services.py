@@ -12,17 +12,7 @@ from products.models import Product
 
 User = get_user_model()
 
-DEFAULT_LOW_STOCK_THRESHOLD = 10
-
-
-def get_low_stock_threshold(request):
-    """Return the configured low-stock threshold from session or default."""
-    raw_value = request.session.get('low_stock_threshold', DEFAULT_LOW_STOCK_THRESHOLD)
-    try:
-        threshold = int(raw_value)
-        return max(0, min(threshold, 1000))
-    except (TypeError, ValueError):
-        return DEFAULT_LOW_STOCK_THRESHOLD
+from .utils import DEFAULT_LOW_STOCK_THRESHOLD, get_low_stock_threshold
 
 
 def _to_local_date(dt):

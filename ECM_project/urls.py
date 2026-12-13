@@ -24,5 +24,7 @@ urlpatterns = [
     # path('sign_up/', account_views.signup_view, name='signup'),
     # path('dashboard/', account_views.dashboard_view, name='dashboard'),
     path('admin-dashboard/', include('ECM_app.urls')),
+    path('admin-dashboard/', include('products.admin_urls')),
+    path('admin-dashboard/', include('orders.admin_urls')),
     path('logout/', account_views.logout_view, name='logout'),
 ]
