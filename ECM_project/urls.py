@@ -16,16 +16,13 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import include, path
-from accounts import views as account_views
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-    # path('', account_views.login_view, name='login_views'),
-    # path('sign_up/', account_views.signup_view, name='signup'),
-    # path('dashboard/', account_views.dashboard_view, name='dashboard'),
+    path('', include('accounts.urls')),
     path('admin-dashboard/', include('ECM_app.urls')),
     path('admin-dashboard/', include('products.admin_urls')),
     path('admin-dashboard/', include('orders.admin_urls')),
     path('admin-dashboard/', include('payments.admin_urls')),
-    path('logout/', account_views.logout_view, name='logout'),
+    path('admin-dashboard/', include('accounts.admin_urls')),
 ]

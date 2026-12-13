@@ -2,12 +2,11 @@ import csv
 from decimal import Decimal
 
 from django.contrib import messages
-from django.contrib.auth import get_user_model, update_session_auth_hash
+from django.contrib.auth import update_session_auth_hash
 from django.contrib.auth.forms import PasswordChangeForm
-from django.db.models import Avg, Count, Q, Sum
+from django.db.models import Avg, Count, Sum
 from django.http import HttpResponse
-from django.shortcuts import get_object_or_404, redirect, render
-from django.views.decorators.http import require_POST
+from django.shortcuts import redirect, render
 
 from orders.models import Order, Order_item
 from payments.models import Payment
@@ -25,8 +24,6 @@ from .services import (
     get_total_revenue,
 )
 from .utils import admin_required
-
-User = get_user_model()
 
 
 @admin_required
@@ -53,47 +50,6 @@ def admin_dashboard_view(request):
         'top_products': top_products,
     }
     return render(request, 'admin_dashboard.html', context)
-
-
-@admin_required
-def admin_customers_view(request):
-    customers = (
-        User.objects.filter(is_staff=False, is_superuser=False)
-        .annotate(
-            order_count=Count('user_orders', distinct=True),
-            total_spent=Sum('user_orders__total_amount'),
-        )
-        .prefetch_related('addresses')
-        .order_by('-date_joined')
-    )
-
-    search_query = request.GET.get('q', '').strip()
-    if search_query:
-        customers = customers.filter(
-            Q(username__icontains=search_query)
-            | Q(email__icontains=search_query)
-            | Q(phone_number__icontains=search_query)
-        )
-
-    context = {
-        'active_menu': 'customers',
-        'page_title': 'Customers',
-        'page_subtitle': 'Manage registered customers, contact details, and order history.',
-        'customers': customers,
-        'search_query': search_query,
-    }
-    return render(request, 'admin/customers.html', context)
-
-
-@admin_required
-@require_POST
-def admin_customer_toggle_active_view(request, user_id):
-    customer = get_object_or_404(User, user_id=user_id, is_staff=False, is_superuser=False)
-    customer.is_active = not customer.is_active
-    customer.save(update_fields=['is_active'])
-    state = 'activated' if customer.is_active else 'deactivated'
-    messages.success(request, f'Customer "{customer.username}" has been {state}.')
-    return redirect('admin_customers')
 
 
 @admin_required
