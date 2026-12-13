@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Sign In | ECM Store{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/login.css' %}?v=2">
+{% endblock %}
+
+{% block content %}
+<main class="login-page d-flex align-items-center justify-content-center py-4 py-md-5 px-3">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-12 col-xl-10">
+                <div class="card login-card border-0 overflow-hidden">
+                    <div class="row g-0">
+                        <!-- Left Brand Panel -->
+                        <div class="col-lg-5 login-brand-panel d-flex flex-column justify-content-between p-4 p-md-5 text-white">
+                            <div>
+                                <div class="brand-badge d-inline-flex align-items-center gap-2 mb-4">
+                                    <span class="brand-icon d-inline-flex align-items-center justify-content-center rounded-3">
+                                        <i class="bi bi-bag-check-fill"></i>
+                                    </span>
+                                    <span class="fw-semibold tracking-tight">ECM Store</span>
+                                </div>
+
+                                <h1 class="h2 fw-bold mb-3">Welcome back</h1>
+                                <p class="brand-subtitle mb-4">
+                                    Sign in to view your dashboard, manage saved addresses, and track your latest orders.
+                                </p>
+                            </div>
+
+                            <ul class="list-unstyled brand-perks mb-0 d-none d-lg-flex flex-column gap-3">
+                                <li class="d-flex align-items-start gap-3">
+                                    <span class="perk-icon d-inline-flex align-items-center justify-content-center rounded-circle flex-shrink-0">
+                                        <i class="bi bi-box-seam"></i>
+                                    </span>
+                                    <div>
+                                        <div class="fw-semibold small">Order History</div>
+                                        <div class="perk-desc">Check live delivery updates and past receipts.</div>
+                                    </div>
+                                </li>
+                                <li class="d-flex align-items-start gap-3">
+                                    <span class="perk-icon d-inline-flex align-items-center justify-content-center rounded-circle flex-shrink-0">
+                                        <i class="bi bi-cart-check"></i>
+                                    </span>
+                                    <div>
+                                        <div class="fw-semibold small">Synced Cart</div>
+                                        <div class="perk-desc">Pick up right where you left off across devices.</div>
+                                    </div>
+                                </li>
+                                <li class="d-flex align-items-start gap-3">
+                                    <span class="perk-icon d-inline-flex align-items-center justify-content-center rounded-circle flex-shrink-0">
+                                        <i class="bi bi-shield-lock"></i>
+                                    </span>
+                                    <div>
+                                        <div class="fw-semibold small">Secure Access</div>
+                                        <div class="perk-desc">Email-verified authentication and protected sessions.</div>
+                                    </div>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <!-- Right Form Panel -->
+                        <div class="col-lg-7 bg-white p-4 p-md-5 d-flex flex-column justify-content-center">
+                            <div class="mb-4">
+                                <h2 class="h3 fw-bold text-dark mb-1">Sign In</h2>
+                                <p class="text-secondary small mb-0">Enter your email and password to continue.</p>
+                            </div>
+
+                            {% if messages %}
+                                {% for message in messages %}
+                                    <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show small" role="alert">
+                                        {{ message }}
+                                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                                    </div>
+                                {% endfor %}
+                            {% endif %}
+
+                            {% if form.non_field_errors %}
+                                <div class="alert alert-danger small" role="alert">
+                                    {% for error in form.non_field_errors %}
+                                        <div>{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+
+                            <form method="post" action="" novalidate>
+                                {% csrf_token %}
+
+                                <!-- Email (LoginForm.username) -->
+                                <div class="mb-3">
+                                    <label for="id_username" class="form-label fw-medium">
+                                        Email Address <span class="text-danger">*</span>
+                                    </label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">
+                                            <i class="bi bi-envelope"></i>
+                                        </span>
+                                        <input
+                                            type="email"
+                                            name="username"
+                                            id="id_username"
+                                            value="{{ form.username.value|default_if_none:'' }}"
+                                            class="form-control{% if form.username.errors %} is-invalid{% endif %}"
+                                            placeholder="you@example.com"
+                                            autocomplete="email"
+                                            required
+                                        >
+                                    </div>
+                                    {% if form.username.errors %}
+                                        <div class="invalid-feedback d-block">
+                                            {{ form.username.errors|striptags }}
+                                        </div>
+                                    {% endif %}
+                                </div>
+
+                                <!-- Password -->
+                                <div class="mb-4">
+                                    <label for="id_password" class="form-label fw-medium">
+                                        Password <span class="text-danger">*</span>
+                                    </label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">
+                                            <i class="bi bi-lock"></i>
+                                        </span>
+                                        <input
+                                            type="password"
+                                            name="password"
+                                            id="id_password"
+                                            class="form-control{% if form.password.errors %} is-invalid{% endif %}"
+                                            placeholder="Enter your password"
+                                            autocomplete="current-password"
+                                            required
+                                        >
+                                        <button
+                                            type="button"
+                                            class="btn btn-outline-secondary toggle-password"
+                                            data-target="id_password"
+                                            aria-label="Show password"
+                                        >
+                                            <i class="bi bi-eye"></i>
+                                        </button>
+                                    </div>
+                                    {% if form.password.errors %}
+                                        <div class="invalid-feedback d-block">
+                                            {{ form.password.errors|striptags }}
+                                        </div>
+                                    {% endif %}
+                                </div>
+
+                                <button type="submit" class="btn btn-primary login-btn w-100 py-2 fw-semibold">
+                                    Sign In
+                                </button>
+                            </form>
+
+                            <p class="text-center text-secondary small mt-4 mb-0">
+                                Don't have an account?
+                                <a href="{% url 'signup' %}" class="login-link fw-semibold text-decoration-none">Create one</a>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<script>
+    document.querySelectorAll('.toggle-password').forEach(function (button) {
+        button.addEventListener('click', function () {
+            const input = document.getElementById(this.dataset.target);
+            const icon = this.querySelector('i');
+            if (!input || !icon) return;
+
+            const isHidden = input.type === 'password';
+            input.type = isHidden ? 'text' : 'password';
+            icon.classList.toggle('bi-eye', !isHidden);
+            icon.classList.toggle('bi-eye-slash', isHidden);
+            this.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
+        });
+    });
+</script>
+{% endblock %}

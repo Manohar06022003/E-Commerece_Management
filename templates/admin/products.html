@@ -1,0 +1,198 @@
+{% extends "admin_base.html" %}
+{% load currency_filters %}
+
+{% block topbar_actions %}
+<button type="button" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1" data-bs-toggle="modal" data-bs-target="#addProductModal">
+    <i class="bi bi-plus-lg"></i>
+    <span>Add Product</span>
+</button>
+{% endblock %}
+
+{% block admin_content %}
+<!-- Filter Bar -->
+<div class="card admin-panel mb-4">
+    <div class="card-body p-3">
+        <form method="get" class="row g-2 align-items-center">
+            <div class="col-12 col-md-5">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-light"><i class="bi bi-search"></i></span>
+                    <input type="text" name="q" value="{{ search_query }}" class="form-control" placeholder="Search by name, brand, or category">
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <select name="category" class="form-select form-select-sm">
+                    <option value="">All Categories</option>
+                    {% for cat in categories %}
+                        <option value="{{ cat.category_id }}" {% if selected_category == cat.category_id|stringformat:"s" %}selected{% endif %}>
+                            {{ cat.category_name }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-6 col-md-2">
+                <select name="stock" class="form-select form-select-sm">
+                    <option value="">All Stock</option>
+                    <option value="in" {% if stock_filter == 'in' %}selected{% endif %}>In Stock</option>
+                    <option value="low" {% if stock_filter == 'low' %}selected{% endif %}>Low Stock (&le;{{ low_stock_threshold }})</option>
+                    <option value="out" {% if stock_filter == 'out' %}selected{% endif %}>Out of Stock</option>
+                </select>
+            </div>
+            <div class="col-12 col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary btn-sm flex-grow-1">Filter</button>
+                <a href="{% url 'admin_products' %}" class="btn btn-outline-secondary btn-sm">Reset</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Products Table -->
+<div class="card admin-panel">
+    <div class="card-header d-flex align-items-center justify-content-between">
+        <div>
+            <h2 class="h6 fw-bold mb-0">Product Catalog</h2>
+            <span class="text-secondary small">{{ products|length }} product{{ products|length|pluralize }}</span>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-primary d-md-none" data-bs-toggle="modal" data-bs-target="#addProductModal">
+            + Add Product
+        </button>
+    </div>
+    <div class="card-body p-0">
+        {% if products %}
+            <div class="table-responsive">
+                <table class="table table-hover admin-table mb-0">
+                    <thead>
+                        <tr>
+                            <th class="ps-4">Product</th>
+                            <th>Category</th>
+                            <th>Price</th>
+                            <th>Stock</th>
+                            <th>Status</th>
+                            <th class="pe-4 text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for product in products %}
+                            <tr>
+                                <td class="ps-4">
+                                    <div class="fw-semibold">{{ product.product_name }}</div>
+                                    <div class="text-secondary small">{{ product.product_brand }}</div>
+                                </td>
+                                <td>{{ product.product_category.category_name }}</td>
+                                <td class="fw-semibold">{{ product.product_price|inr }}</td>
+                                <td>
+                                    {% if product.product_stock == 0 %}
+                                        <span class="status-badge status-cancelled">Out of Stock (0)</span>
+                                    {% elif product.product_stock <= low_stock_threshold %}
+                                        <span class="status-badge status-pending">Low ({{ product.product_stock }})</span>
+                                    {% else %}
+                                        <span class="status-badge status-delivered">{{ product.product_stock }} in stock</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if product.is_active %}
+                                        <span class="badge text-bg-success bg-opacity-10 text-success">Active</span>
+                                    {% else %}
+                                        <span class="badge text-bg-secondary bg-opacity-10 text-secondary">Inactive</span>
+                                    {% endif %}
+                                </td>
+                                <td class="pe-4 text-end">
+                                    <div class="d-inline-flex gap-1">
+                                        <a href="{% url 'admin_product_edit' product.product_id %}" class="btn btn-sm btn-outline-primary">
+                                            <i class="bi bi-pencil"></i> Edit
+                                        </a>
+                                        <form method="post" action="{% url 'admin_product_delete' product.product_id %}" class="d-inline" onsubmit="return confirm('Delete {{ product.product_name|escapejs }}?');">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                <i class="bi bi-trash"></i> Delete
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="text-center py-5 px-4">
+                <i class="bi bi-box-seam fs-2 text-secondary d-block mb-2"></i>
+                <p class="text-secondary small mb-3">No products matched your criteria.</p>
+                <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addProductModal">
+                    Add First Product
+                </button>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Add Product Modal -->
+<div class="modal fade" id="addProductModal" tabindex="-1" aria-labelledby="addProductModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header">
+                <h2 class="modal-title h5 fw-bold" id="addProductModalLabel">Add New Product</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="post" action="{% url 'admin_products' %}">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="{{ form.product_name.id_for_label }}" class="form-label fw-medium">Product Name</label>
+                            {{ form.product_name }}
+                            {% if form.product_name.errors %}<div class="text-danger small mt-1">{{ form.product_name.errors|striptags }}</div>{% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            <label for="{{ form.product_brand.id_for_label }}" class="form-label fw-medium">Brand</label>
+                            {{ form.product_brand }}
+                            {% if form.product_brand.errors %}<div class="text-danger small mt-1">{{ form.product_brand.errors|striptags }}</div>{% endif %}
+                        </div>
+                        <div class="col-md-4">
+                            <label for="{{ form.product_category.id_for_label }}" class="form-label fw-medium">Category</label>
+                            {{ form.product_category }}
+                            {% if form.product_category.errors %}<div class="text-danger small mt-1">{{ form.product_category.errors|striptags }}</div>{% endif %}
+                        </div>
+                        <div class="col-md-4">
+                            <label for="{{ form.product_price.id_for_label }}" class="form-label fw-medium">Price (₹)</label>
+                            {{ form.product_price }}
+                            {% if form.product_price.errors %}<div class="text-danger small mt-1">{{ form.product_price.errors|striptags }}</div>{% endif %}
+                        </div>
+                        <div class="col-md-4">
+                            <label for="{{ form.product_stock.id_for_label }}" class="form-label fw-medium">Stock Quantity</label>
+                            {{ form.product_stock }}
+                            {% if form.product_stock.errors %}<div class="text-danger small mt-1">{{ form.product_stock.errors|striptags }}</div>{% endif %}
+                        </div>
+                        <div class="col-12">
+                            <label for="{{ form.product_description.id_for_label }}" class="form-label fw-medium">Description</label>
+                            {{ form.product_description }}
+                        </div>
+                        <div class="col-12">
+                            <div class="form-check">
+                                {{ form.is_active }}
+                                <label class="form-check-label" for="{{ form.is_active.id_for_label }}">Active in storefront</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Product</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if form.errors %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const modalEl = document.getElementById('addProductModal');
+        if (modalEl && typeof bootstrap !== 'undefined') {
+            new bootstrap.Modal(modalEl).show();
+        }
+    });
+</script>
+{% endif %}
+{% endblock %}

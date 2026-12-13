@@ -1,0 +1,446 @@
+{% extends "admin_base.html" %}
+{% load currency_filters %}
+
+{% block topbar_actions %}
+<a href="{% url 'admin_products' %}" class="btn btn-primary btn-sm d-none d-md-inline-flex align-items-center gap-1">
+    <i class="bi bi-plus-lg"></i>
+    <span>Add Product</span>
+</a>
+{% endblock %}
+
+{% block admin_content %}
+<!-- Section 2: Statistics Cards -->
+<section aria-label="Key business statistics" class="mb-4">
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-3 g-3 g-lg-4">
+        <div class="col">
+            <a href="{% url 'admin_payments' %}" class="text-decoration-none">
+                <div class="card kpi-card h-100">
+                    <div class="card-body d-flex align-items-center justify-content-between p-4">
+                        <div>
+                            <div class="text-secondary small fw-medium mb-1">Total Revenue</div>
+                            <div class="kpi-value">{{ metrics.total_revenue|inr }}</div>
+                            <div class="text-secondary small mt-1">Overall successful sales</div>
+                        </div>
+                        <span class="kpi-icon kpi-icon-revenue">
+                            <i class="bi bi-currency-rupee"></i>
+                        </span>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        <div class="col">
+            <a href="{% url 'admin_orders' %}" class="text-decoration-none">
+                <div class="card kpi-card h-100">
+                    <div class="card-body d-flex align-items-center justify-content-between p-4">
+                        <div>
+                            <div class="text-secondary small fw-medium mb-1">Total Orders</div>
+                            <div class="kpi-value">{{ metrics.total_orders }}</div>
+                            <div class="text-secondary small mt-1">Number of orders placed</div>
+                        </div>
+                        <span class="kpi-icon kpi-icon-orders">
+                            <i class="bi bi-bag-check"></i>
+                        </span>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        <div class="col">
+            <a href="{% url 'admin_customers' %}" class="text-decoration-none">
+                <div class="card kpi-card h-100">
+                    <div class="card-body d-flex align-items-center justify-content-between p-4">
+                        <div>
+                            <div class="text-secondary small fw-medium mb-1">Total Customers</div>
+                            <div class="kpi-value">{{ metrics.total_customers }}</div>
+                            <div class="text-secondary small mt-1">Registered customers</div>
+                        </div>
+                        <span class="kpi-icon kpi-icon-customers">
+                            <i class="bi bi-people"></i>
+                        </span>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        <div class="col">
+            <a href="{% url 'admin_products' %}" class="text-decoration-none">
+                <div class="card kpi-card h-100">
+                    <div class="card-body d-flex align-items-center justify-content-between p-4">
+                        <div>
+                            <div class="text-secondary small fw-medium mb-1">Total Products</div>
+                            <div class="kpi-value">{{ metrics.total_products }}</div>
+                            <div class="text-secondary small mt-1">Available active products</div>
+                        </div>
+                        <span class="kpi-icon kpi-icon-products">
+                            <i class="bi bi-box-seam"></i>
+                        </span>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        <div class="col">
+            <a href="{% url 'admin_orders' %}?status=PENDING" class="text-decoration-none">
+                <div class="card kpi-card h-100">
+                    <div class="card-body d-flex align-items-center justify-content-between p-4">
+                        <div>
+                            <div class="text-secondary small fw-medium mb-1">Pending Orders</div>
+                            <div class="kpi-value">{{ metrics.pending_orders }}</div>
+                            <div class="text-secondary small mt-1">Orders awaiting processing</div>
+                        </div>
+                        <span class="kpi-icon kpi-icon-pending">
+                            <i class="bi bi-hourglass-split"></i>
+                        </span>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        <div class="col">
+            <a href="{% url 'admin_inventory' %}?status=low" class="text-decoration-none">
+                <div class="card kpi-card h-100">
+                    <div class="card-body d-flex align-items-center justify-content-between p-4">
+                        <div>
+                            <div class="text-secondary small fw-medium mb-1">Low Stock Products</div>
+                            <div class="kpi-value">{{ metrics.low_stock_products }}</div>
+                            <div class="text-secondary small mt-1">Stock &le; {{ low_stock_threshold }} units</div>
+                        </div>
+                        <span class="kpi-icon kpi-icon-lowstock">
+                            <i class="bi bi-exclamation-triangle"></i>
+                        </span>
+                    </div>
+                </div>
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- Section 3: Sales Analytics (Chart.js) -->
+<section aria-label="Sales analytics charts" class="row g-3 g-lg-4 mb-4">
+    <!-- 1. Revenue Chart -->
+    <div class="col-12 col-xl-7">
+        <div class="card admin-panel h-100">
+            <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <div>
+                    <h2 class="h6 fw-bold mb-0">Revenue Analytics</h2>
+                    <span class="text-secondary small" id="revenueRangeSubtitle">Monthly revenue overview</span>
+                </div>
+                <div class="btn-group timeframe-pills" role="group" aria-label="Revenue timeframe">
+                    <button type="button" class="btn btn-outline-primary" data-period="daily">Daily</button>
+                    <button type="button" class="btn btn-outline-primary" data-period="weekly">Weekly</button>
+                    <button type="button" class="btn btn-primary active" data-period="monthly">Monthly</button>
+                    <button type="button" class="btn btn-outline-primary" data-period="yearly">Yearly</button>
+                </div>
+            </div>
+            <div class="card-body p-4">
+                <div class="d-flex align-items-baseline justify-content-between mb-3">
+                    <div>
+                        <span class="text-secondary small">Period Total:</span>
+                        <span class="fw-bold fs-5 ms-1" id="revenuePeriodTotal">₹0</span>
+                    </div>
+                </div>
+                <div class="chart-canvas-wrap">
+                    <canvas id="revenueChart" aria-label="Revenue chart" role="img"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Order Analytics -->
+    <div class="col-12 col-xl-5">
+        <div class="card admin-panel h-100">
+            <div class="card-header d-flex align-items-center justify-content-between">
+                <div>
+                    <h2 class="h6 fw-bold mb-0">Order Analytics</h2>
+                    <span class="text-secondary small">Order distribution by status</span>
+                </div>
+                <span class="badge text-bg-light border">{{ order_analytics_data.total }} orders</span>
+            </div>
+            <div class="card-body p-4 d-flex flex-column justify-content-between">
+                <div class="chart-doughnut-wrap mb-3">
+                    <canvas id="orderAnalyticsChart" aria-label="Order status analytics chart" role="img"></canvas>
+                </div>
+                <div class="row row-cols-2 g-2 pt-2 border-top">
+                    {% for item in order_analytics_data.breakdown %}
+                        <div class="col">
+                            <a href="{% url 'admin_orders' %}?status={{ item.code }}" class="d-flex align-items-center justify-content-between text-decoration-none text-dark p-1 rounded hover-bg">
+                                <span class="d-inline-flex align-items-center gap-2 small">
+                                    <span class="legend-dot" style="background-color: {{ item.color }};"></span>
+                                    <span>{{ item.label }}</span>
+                                </span>
+                                <span class="fw-semibold small">{{ item.count }}</span>
+                            </a>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Section 4 & Section 5: Recent Orders & Top-Selling Products -->
+<section class="row g-3 g-lg-4">
+    <!-- Section 4: Recent Orders -->
+    <div class="col-12 col-xl-7">
+        <div class="card admin-panel h-100">
+            <div class="card-header d-flex align-items-center justify-content-between">
+                <div>
+                    <h2 class="h6 fw-bold mb-0">Recent Orders</h2>
+                    <span class="text-secondary small">Latest customer orders placed</span>
+                </div>
+                <a href="{% url 'admin_orders' %}" class="btn btn-sm btn-outline-primary">View All</a>
+            </div>
+            <div class="card-body p-0">
+                {% if recent_orders %}
+                    <div class="table-responsive">
+                        <table class="table table-hover admin-table mb-0">
+                            <thead>
+                                <tr>
+                                    <th class="ps-4">Order ID</th>
+                                    <th>Customer</th>
+                                    <th>Amount</th>
+                                    <th>Status</th>
+                                    <th class="pe-4 text-end">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for order in recent_orders %}
+                                    <tr>
+                                        <td class="ps-4 fw-semibold">#{{ order.order_id }}</td>
+                                        <td>
+                                            <div class="fw-medium">{{ order.user.username }}</div>
+                                            <div class="text-secondary small">{{ order.created_at|date:"M d, Y" }}</div>
+                                        </td>
+                                        <td class="fw-semibold">{{ order.total_amount|inr }}</td>
+                                        <td>
+                                            <span class="status-badge status-{{ order.order_status|lower }}">
+                                                {{ order.get_order_status_display }}
+                                            </span>
+                                        </td>
+                                        <td class="pe-4 text-end">
+                                            <a href="{% url 'admin_order_detail' order.order_id %}" class="btn btn-sm btn-outline-secondary">
+                                                View Details
+                                            </a>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center py-5 px-4">
+                        <i class="bi bi-receipt fs-2 text-secondary d-block mb-2"></i>
+                        <p class="text-secondary small mb-0">No customer orders recorded in the database yet.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Section 5: Top-Selling Products -->
+    <div class="col-12 col-xl-5">
+        <div class="card admin-panel h-100">
+            <div class="card-header d-flex align-items-center justify-content-between">
+                <div>
+                    <h2 class="h6 fw-bold mb-0">Top-Selling Products</h2>
+                    <span class="text-secondary small">Best performers by units sold</span>
+                </div>
+                <a href="{% url 'admin_reports' %}" class="btn btn-sm btn-outline-primary">Full Report</a>
+            </div>
+            <div class="card-body p-0">
+                {% if top_products %}
+                    <div class="table-responsive">
+                        <table class="table table-hover admin-table mb-0">
+                            <thead>
+                                <tr>
+                                    <th class="ps-4">Product</th>
+                                    <th class="text-center">Units Sold</th>
+                                    <th class="pe-4 text-end">Revenue</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in top_products %}
+                                    <tr>
+                                        <td class="ps-4">
+                                            <div class="fw-semibold">{{ item.product__product_name }}</div>
+                                            <div class="text-secondary small">
+                                                {{ item.product__product_category__category_name }} &middot; {{ item.product__product_brand }}
+                                            </div>
+                                        </td>
+                                        <td class="text-center">
+                                            <span class="badge text-bg-light border fw-semibold">{{ item.units_sold }}</span>
+                                        </td>
+                                        <td class="pe-4 text-end fw-semibold">{{ item.revenue|inr }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center py-5 px-4">
+                        <i class="bi bi-graph-up fs-2 text-secondary d-block mb-2"></i>
+                        <p class="text-secondary small mb-0">Top-selling products will appear once orders are placed.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>
+
+{{ revenue_chart_data|json_script:"revenue-chart-data" }}
+{{ order_analytics_data|json_script:"order-analytics-data" }}
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script>
+    (function () {
+        const revenueDataEl = document.getElementById('revenue-chart-data');
+        const orderDataEl = document.getElementById('order-analytics-data');
+        if (!revenueDataEl || !orderDataEl || typeof Chart === 'undefined') return;
+
+        const revenueSeries = JSON.parse(revenueDataEl.textContent);
+        const orderSeries = JSON.parse(orderDataEl.textContent);
+
+        const formatINR = (num) => {
+            const value = Number(num || 0);
+            return '₹' + value.toLocaleString('en-IN', {
+                maximumFractionDigits: value % 1 === 0 ? 0 : 2
+            });
+        };
+
+        const periodMeta = {
+            daily: 'Daily revenue (last 14 days)',
+            weekly: 'Weekly revenue (last 8 weeks)',
+            monthly: 'Monthly revenue (last 12 months)',
+            yearly: 'Yearly revenue (last 5 years)'
+        };
+
+        const revenueCanvas = document.getElementById('revenueChart');
+        const periodTotalEl = document.getElementById('revenuePeriodTotal');
+        const subtitleEl = document.getElementById('revenueRangeSubtitle');
+
+        let revenueChart = null;
+        if (revenueCanvas) {
+            const ctx = revenueCanvas.getContext('2d');
+            const gradient = ctx.createLinearGradient(0, 0, 0, 280);
+            gradient.addColorStop(0, 'rgba(37, 99, 235, 0.28)');
+            gradient.addColorStop(1, 'rgba(37, 99, 235, 0.02)');
+
+            const initialPeriod = 'monthly';
+            const initialData = revenueSeries[initialPeriod];
+            periodTotalEl.textContent = formatINR(
+                initialData.values.reduce((acc, v) => acc + v, 0)
+            );
+
+            revenueChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: initialData.labels,
+                    datasets: [{
+                        label: 'Revenue',
+                        data: initialData.values,
+                        borderColor: '#2563eb',
+                        backgroundColor: gradient,
+                        borderWidth: 2.5,
+                        fill: true,
+                        tension: 0.35,
+                        pointRadius: 3.5,
+                        pointHoverRadius: 6,
+                        pointBackgroundColor: '#2563eb',
+                        pointBorderColor: '#ffffff',
+                        pointBorderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: (context) => ' Revenue: ' + formatINR(context.parsed.y)
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: '#64748b', maxRotation: 0, autoSkipPadding: 12 }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: '#f1f5f9' },
+                            ticks: {
+                                color: '#64748b',
+                                callback: (val) => formatINR(val)
+                            }
+                        }
+                    }
+                }
+            });
+
+            document.querySelectorAll('.timeframe-pills button[data-period]').forEach((btn) => {
+                btn.addEventListener('click', function () {
+                    const period = this.dataset.period;
+                    const series = revenueSeries[period];
+                    if (!series || !revenueChart) return;
+
+                    document.querySelectorAll('.timeframe-pills button').forEach((b) => {
+                        b.classList.remove('btn-primary', 'active');
+                        b.classList.add('btn-outline-primary');
+                    });
+                    this.classList.remove('btn-outline-primary');
+                    this.classList.add('btn-primary', 'active');
+
+                    revenueChart.data.labels = series.labels;
+                    revenueChart.data.datasets[0].data = series.values;
+                    revenueChart.update();
+
+                    subtitleEl.textContent = periodMeta[period] || '';
+                    periodTotalEl.textContent = formatINR(
+                        series.values.reduce((acc, v) => acc + v, 0)
+                    );
+                });
+            });
+        }
+
+        const orderCanvas = document.getElementById('orderAnalyticsChart');
+        if (orderCanvas) {
+            const totalOrders = orderSeries.values.reduce((acc, v) => acc + v, 0);
+            const hasOrders = totalOrders > 0;
+            new Chart(orderCanvas.getContext('2d'), {
+                type: 'doughnut',
+                data: {
+                    labels: hasOrders ? orderSeries.labels : ['No Orders Yet'],
+                    datasets: [{
+                        data: hasOrders ? orderSeries.values : [1],
+                        backgroundColor: hasOrders ? orderSeries.colors : ['#e2e8f0'],
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '66%',
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            enabled: hasOrders,
+                            callbacks: {
+                                label: (context) => {
+                                    const count = context.parsed;
+                                    const pct = totalOrders ? ((count / totalOrders) * 100).toFixed(1) : 0;
+                                    return ` ${context.label}: ${count} (${pct}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    })();
+</script>
+{% endblock %}

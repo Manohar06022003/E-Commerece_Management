@@ -1,0 +1,99 @@
+{% extends "admin_base.html" %}
+
+{% block admin_content %}
+<div class="row g-4">
+    <!-- Add Category Form -->
+    <div class="col-12 col-lg-4">
+        <div class="card admin-panel">
+            <div class="card-header">
+                <h2 class="h6 fw-bold mb-0">Add Category</h2>
+            </div>
+            <div class="card-body p-4">
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="{{ form.category_name.id_for_label }}" class="form-label fw-medium">Category Name</label>
+                        {{ form.category_name }}
+                        {% if form.category_name.errors %}<div class="text-danger small mt-1">{{ form.category_name.errors|striptags }}</div>{% endif %}
+                    </div>
+                    <div class="mb-3">
+                        <label for="{{ form.category_description.id_for_label }}" class="form-label fw-medium">Description</label>
+                        {{ form.category_description }}
+                    </div>
+                    <div class="form-check mb-4">
+                        {{ form.is_active }}
+                        <label class="form-check-label" for="{{ form.is_active.id_for_label }}">Active category</label>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Create Category</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Category List -->
+    <div class="col-12 col-lg-8">
+        <div class="card admin-panel">
+            <div class="card-header d-flex align-items-center justify-content-between">
+                <h2 class="h6 fw-bold mb-0">All Categories</h2>
+                <span class="badge text-bg-light border">{{ categories|length }} total</span>
+            </div>
+            <div class="card-body p-0">
+                {% if categories %}
+                    <div class="table-responsive">
+                        <table class="table table-hover admin-table mb-0">
+                            <thead>
+                                <tr>
+                                    <th class="ps-4">Category</th>
+                                    <th class="text-center">Products</th>
+                                    <th>Status</th>
+                                    <th class="pe-4 text-end">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for category in categories %}
+                                    <tr>
+                                        <td class="ps-4">
+                                            <div class="fw-semibold">{{ category.category_name }}</div>
+                                            {% if category.category_description %}
+                                                <div class="text-secondary small">{{ category.category_description|truncatechars:65 }}</div>
+                                            {% endif %}
+                                        </td>
+                                        <td class="text-center">
+                                            <span class="badge text-bg-light border">{{ category.product_count }}</span>
+                                        </td>
+                                        <td>
+                                            {% if category.is_active %}
+                                                <span class="status-badge status-delivered">Active</span>
+                                            {% else %}
+                                                <span class="status-badge status-refunded">Inactive</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="pe-4 text-end">
+                                            <div class="d-inline-flex gap-1">
+                                                <a href="{% url 'admin_category_edit' category.category_id %}" class="btn btn-sm btn-outline-primary">
+                                                    <i class="bi bi-pencil"></i> Edit
+                                                </a>
+                                                <form method="post" action="{% url 'admin_category_delete' category.category_id %}" class="d-inline" onsubmit="return confirm('Delete category {{ category.category_name|escapejs }}?');">
+                                                    {% csrf_token %}
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                        <i class="bi bi-trash"></i> Delete
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center py-5 px-4">
+                        <i class="bi bi-tags fs-2 text-secondary d-block mb-2"></i>
+                        <p class="text-secondary small mb-0">No product categories created yet.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

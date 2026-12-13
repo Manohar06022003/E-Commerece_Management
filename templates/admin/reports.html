@@ -1,0 +1,161 @@
+{% extends "admin_base.html" %}
+{% load currency_filters %}
+
+{% block topbar_actions %}
+<a href="{% url 'admin_reports_export_csv' %}" class="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-1">
+    <i class="bi bi-download"></i>
+    <span>Export Orders CSV</span>
+</a>
+{% endblock %}
+
+{% block admin_content %}
+<!-- Key Report Metrics -->
+<div class="row row-cols-1 row-cols-md-3 g-3 mb-4">
+    <div class="col">
+        <div class="card kpi-card p-4 h-100">
+            <div class="text-secondary small mb-1">Total Successful Revenue</div>
+            <div class="kpi-value">{{ total_revenue|inr }}</div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="card kpi-card p-4 h-100">
+            <div class="text-secondary small mb-1">Total Orders Placed</div>
+            <div class="kpi-value">{{ total_orders }}</div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="card kpi-card p-4 h-100">
+            <div class="text-secondary small mb-1">Average Order Value</div>
+            <div class="kpi-value">{{ avg_order_value|inr }}</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- Category Sales Report -->
+    <div class="col-12 col-lg-7">
+        <div class="card admin-panel h-100">
+            <div class="card-header">
+                <h2 class="h6 fw-bold mb-0">Sales by Category</h2>
+            </div>
+            <div class="card-body p-0">
+                {% if category_sales %}
+                    <div class="table-responsive">
+                        <table class="table table-hover admin-table mb-0">
+                            <thead>
+                                <tr>
+                                    <th class="ps-4">Category</th>
+                                    <th class="text-center">Orders</th>
+                                    <th class="text-center">Units Sold</th>
+                                    <th class="pe-4 text-end">Revenue</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for row in category_sales %}
+                                    <tr>
+                                        <td class="ps-4 fw-semibold">{{ row.product__product_category__category_name }}</td>
+                                        <td class="text-center">{{ row.order_count }}</td>
+                                        <td class="text-center">{{ row.units_sold }}</td>
+                                        <td class="pe-4 text-end fw-semibold">{{ row.revenue|inr }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="p-4 text-secondary small">No category sales data available yet.</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Payment Methods & Order Status Breakdown -->
+    <div class="col-12 col-lg-5 d-flex flex-column gap-4">
+        <div class="card admin-panel">
+            <div class="card-header">
+                <h2 class="h6 fw-bold mb-0">Successful Payments by Method</h2>
+            </div>
+            <div class="card-body p-0">
+                {% if payment_breakdown %}
+                    <div class="table-responsive">
+                        <table class="table admin-table mb-0">
+                            <thead>
+                                <tr>
+                                    <th class="ps-4">Method</th>
+                                    <th class="text-center">Transactions</th>
+                                    <th class="pe-4 text-end">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for pay in payment_breakdown %}
+                                    <tr>
+                                        <td class="ps-4 fw-medium">{{ pay.payment_method }}</td>
+                                        <td class="text-center">{{ pay.tx_count }}</td>
+                                        <td class="pe-4 text-end fw-semibold">{{ pay.total_amount|inr }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="p-4 text-secondary small">No successful payments recorded yet.</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card admin-panel">
+            <div class="card-header">
+                <h2 class="h6 fw-bold mb-0">Order Fulfillment Breakdown</h2>
+            </div>
+            <div class="card-body p-3">
+                <ul class="list-group list-group-flush small">
+                    {% for item in order_analytics.breakdown %}
+                        <li class="list-group-item d-flex align-items-center justify-content-between px-2">
+                            <span class="d-inline-flex align-items-center gap-2">
+                                <span class="legend-dot" style="background-color: {{ item.color }};"></span>
+                                <span>{{ item.label }}</span>
+                            </span>
+                            <span class="fw-semibold">{{ item.count }}</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Top 10 Products -->
+<div class="card admin-panel">
+    <div class="card-header">
+        <h2 class="h6 fw-bold mb-0">Top-Selling Products Report</h2>
+    </div>
+    <div class="card-body p-0">
+        {% if top_products %}
+            <div class="table-responsive">
+                <table class="table table-hover admin-table mb-0">
+                    <thead>
+                        <tr>
+                            <th class="ps-4">Product</th>
+                            <th>Category</th>
+                            <th class="text-center">Units Sold</th>
+                            <th class="pe-4 text-end">Revenue</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in top_products %}
+                            <tr>
+                                <td class="ps-4 fw-semibold">{{ item.product__product_name }}</td>
+                                <td>{{ item.product__product_category__category_name }}</td>
+                                <td class="text-center">{{ item.units_sold }}</td>
+                                <td class="pe-4 text-end fw-semibold">{{ item.revenue|inr }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="p-4 text-secondary small">No product sales recorded yet.</div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

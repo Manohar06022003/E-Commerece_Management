@@ -17,14 +17,15 @@ def signup_view(request):
             user = form.save()                                                   
             login(request, user)                                                 
             messages.success(request, 'Account created successfully.')           
-            return redirect('dashboard')                                         
+            return redirect('login_view')                                         
     else:                                                                        
         form = SignUpForm()                                                      
                                                                                      
     return render(request, 'sign_up.html', {'form': form})                       
                                                                                      
                                                                                      
-def login_view(request):                                                         
+def login_view(request):       
+                                                  
     if request.user.is_authenticated:                                            
         return redirect('dashboard')                                             
                                                                                      
@@ -38,14 +39,17 @@ def login_view(request):
         form = LoginForm(request)                                                
                                                                                      
     return render(request, 'login.html', {'form': form})                         
-                                                                                     
-                                                                                     
+                                                                                                                                                     
 @require_POST                                                                    
 def logout_view(request):                                                        
     logout(request)                                                              
-    return redirect('login')                                                     
+    return redirect('login_views')                                                     
                                                                                      
                                                                                      
-@login_required(login_url='login')                                               
-def dashboard_view(request):                                                     
-    return render(request, 'dashboard.html') 
+@login_required(login_url='login_views')
+def dashboard_view(request):
+
+    if request.user.is_staff or request.user.is_superuser:
+        return render(request, 'admin_dashboard.html')
+    
+    return render(request, 'customer_dashboard.html')

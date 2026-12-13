@@ -1,0 +1,118 @@
+:root {
+    --ecm-bg-start: #f4f6fb;
+    --ecm-bg-end: #e9eff8;
+    --ecm-primary: #2563eb;
+    --ecm-primary-hover: #1d4ed8;
+    --ecm-brand-start: #0f172a;
+    --ecm-brand-end: #1e3a8a;
+    --ecm-border: #dce3ee;
+    --ecm-input-bg: #f8fafc;
+}
+
+body {
+    background: linear-gradient(135deg, var(--ecm-bg-start), var(--ecm-bg-end));
+    min-height: 100vh;
+}
+
+.signup-page {
+    min-height: 100vh;
+}
+
+.signup-card {
+    border-radius: 1.25rem;
+    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.12);
+}
+
+.signup-brand-panel {
+    background: linear-gradient(155deg, var(--ecm-brand-start) 0%, var(--ecm-brand-end) 100%);
+}
+
+.brand-icon {
+    width: 2.5rem;
+    height: 2.5rem;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    font-size: 1.2rem;
+}
+
+.brand-subtitle {
+    color: rgba(255, 255, 255, 0.78);
+    font-size: 0.95rem;
+    line-height: 1.6;
+}
+
+.perk-icon {
+    width: 2.15rem;
+    height: 2.15rem;
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    font-size: 0.95rem;
+}
+
+.perk-desc {
+    color: rgba(255, 255, 255, 0.72);
+    font-size: 0.82rem;
+}
+
+.signup-card .form-label {
+    font-size: 0.88rem;
+    color: #1e293b;
+}
+
+.signup-card .input-group-text {
+    background-color: var(--ecm-input-bg);
+    border-color: var(--ecm-border);
+    color: #64748b;
+}
+
+.signup-card .form-control {
+    background-color: var(--ecm-input-bg);
+    border-color: var(--ecm-border);
+    padding: 0.62rem 0.85rem;
+    font-size: 0.94rem;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.signup-card .form-control:focus {
+    background-color: #ffffff;
+    border-color: var(--ecm-primary);
+    box-shadow: 0 0 0 0.2rem rgba(37, 99, 235, 0.15);
+}
+
+.signup-card .toggle-password {
+    background-color: var(--ecm-input-bg);
+    border-color: var(--ecm-border);
+    color: #64748b;
+}
+
+.signup-card .toggle-password:hover {
+    background-color: #eef2f7;
+    color: #0f172a;
+}
+
+.signup-btn {
+    background-color: var(--ecm-primary);
+    border-color: var(--ecm-primary);
+    border-radius: 0.65rem;
+    transition: background-color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+}
+
+.signup-btn:hover {
+    background-color: var(--ecm-primary-hover);
+    border-color: var(--ecm-primary-hover);
+    transform: translateY(-1px);
+    box-shadow: 0 8px 20px rgba(37, 99, 235, 0.25);
+}
+
+.signup-btn:active {
+    transform: translateY(0);
+}
+
+.signup-link {
+    color: var(--ecm-primary);
+}
+
+.signup-link:hover {
+    color: var(--ecm-primary-hover);
+    text-decoration: underline !important;
+}

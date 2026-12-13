@@ -1,0 +1,143 @@
+{% extends "admin_base.html" %}
+{% load currency_filters %}
+
+{% block topbar_actions %}
+<a href="{% url 'admin_orders' %}" class="btn btn-outline-secondary btn-sm">Back to Orders</a>
+{% endblock %}
+
+{% block admin_content %}
+<div class="row g-4">
+    <!-- Left Column: Items & Payments -->
+    <div class="col-12 col-lg-8 d-flex flex-column gap-4">
+        <div class="card admin-panel">
+            <div class="card-header d-flex align-items-center justify-content-between">
+                <h2 class="h6 fw-bold mb-0">Ordered Items</h2>
+                <span class="status-badge status-{{ order.order_status|lower }}">
+                    {{ order.get_order_status_display }}
+                </span>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table admin-table mb-0">
+                        <thead>
+                            <tr>
+                                <th class="ps-4">Product</th>
+                                <th class="text-end">Unit Price</th>
+                                <th class="text-center">Qty</th>
+                                <th class="pe-4 text-end">Subtotal</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in items %}
+                                <tr>
+                                    <td class="ps-4">
+                                        <div class="fw-semibold">{{ item.product.product_name }}</div>
+                                        <div class="text-secondary small">{{ item.product.product_category.category_name }} &middot; {{ item.product.product_brand }}</div>
+                                    </td>
+                                    <td class="text-end">{{ item.price|inr }}</td>
+                                    <td class="text-center">{{ item.quantity }}</td>
+                                    <td class="pe-4 text-end fw-semibold">{{ item.subtotal|inr }}</td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="4" class="text-center text-secondary py-4 small">No line items recorded for this order.</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot class="table-light">
+                            <tr>
+                                <td colspan="3" class="ps-4 fw-bold text-end">Total Amount</td>
+                                <td class="pe-4 text-end fw-bold fs-6">{{ order.total_amount|inr }}</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="card admin-panel">
+            <div class="card-header">
+                <h2 class="h6 fw-bold mb-0">Payment Transactions</h2>
+            </div>
+            <div class="card-body p-0">
+                {% if payments %}
+                    <div class="table-responsive">
+                        <table class="table admin-table mb-0">
+                            <thead>
+                                <tr>
+                                    <th class="ps-4">Payment ID</th>
+                                    <th>Method</th>
+                                    <th>Transaction ID</th>
+                                    <th>Amount</th>
+                                    <th class="pe-4">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for payment in payments %}
+                                    <tr>
+                                        <td class="ps-4 fw-semibold">#{{ payment.payment_id }}</td>
+                                        <td>{{ payment.get_payment_method_display }}</td>
+                                        <td class="small text-secondary">{{ payment.transaction_id|default:"—" }}</td>
+                                        <td class="fw-semibold">{{ payment.amount|inr }}</td>
+                                        <td class="pe-4">
+                                            <span class="status-badge status-{{ payment.payment_status|lower }}">
+                                                {{ payment.get_payment_status_display }}
+                                            </span>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="p-4 text-secondary small">No payment records associated with this order yet.</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Status Control, Customer & Address -->
+    <div class="col-12 col-lg-4 d-flex flex-column gap-4">
+        <div class="card admin-panel">
+            <div class="card-header">
+                <h2 class="h6 fw-bold mb-0">Update Order Status</h2>
+            </div>
+            <div class="card-body p-4">
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="{{ form.order_status.id_for_label }}" class="form-label fw-medium">Status</label>
+                        {{ form.order_status }}
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Update Status</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card admin-panel">
+            <div class="card-header">
+                <h2 class="h6 fw-bold mb-0">Customer Information</h2>
+            </div>
+            <div class="card-body p-4 small">
+                <div class="fw-semibold fs-6 mb-1">{{ order.user.username }}</div>
+                <div class="text-secondary mb-1">{{ order.user.email }}</div>
+                <div class="text-secondary">{{ order.user.phone_number|default:"No phone number" }}</div>
+            </div>
+        </div>
+
+        <div class="card admin-panel">
+            <div class="card-header">
+                <h2 class="h6 fw-bold mb-0">Shipping Address</h2>
+            </div>
+            <div class="card-body p-4 small">
+                <span class="badge text-bg-primary bg-opacity-10 text-primary mb-2">{{ order.shipping_address.address_type }}</span>
+                <p class="mb-0 lh-base">
+                    {{ order.shipping_address.door_no }}, {{ order.shipping_address.street }}<br>
+                    {{ order.shipping_address.city }}, {{ order.shipping_address.state }}<br>
+                    PIN: {{ order.shipping_address.pincode }}
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

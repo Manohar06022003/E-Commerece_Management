@@ -1,0 +1,87 @@
+{% extends "admin_base.html" %}
+{% load currency_filters %}
+
+{% block admin_content %}
+<!-- Search Bar -->
+<div class="card admin-panel mb-4">
+    <div class="card-body p-3">
+        <form method="get" class="row g-2 align-items-center">
+            <div class="col-12 col-md-9">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-light"><i class="bi bi-search"></i></span>
+                    <input type="text" name="q" value="{{ search_query }}" class="form-control" placeholder="Search customers by username, email, or phone">
+                </div>
+            </div>
+            <div class="col-12 col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary btn-sm flex-grow-1">Search</button>
+                <a href="{% url 'admin_customers' %}" class="btn btn-outline-secondary btn-sm">Reset</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Customers Table -->
+<div class="card admin-panel">
+    <div class="card-header d-flex align-items-center justify-content-between">
+        <h2 class="h6 fw-bold mb-0">Registered Customers</h2>
+        <span class="badge text-bg-light border">{{ customers|length }} customer{{ customers|length|pluralize }}</span>
+    </div>
+    <div class="card-body p-0">
+        {% if customers %}
+            <div class="table-responsive">
+                <table class="table table-hover admin-table mb-0">
+                    <thead>
+                        <tr>
+                            <th class="ps-4">Customer</th>
+                            <th>Phone</th>
+                            <th class="text-center">Orders</th>
+                            <th>Total Spent</th>
+                            <th>Joined</th>
+                            <th>Status</th>
+                            <th class="pe-4 text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for customer in customers %}
+                            <tr>
+                                <td class="ps-4">
+                                    <div class="fw-semibold">{{ customer.username }}</div>
+                                    <div class="text-secondary small">{{ customer.email }}</div>
+                                </td>
+                                <td class="small">{{ customer.phone_number|default:"—" }}</td>
+                                <td class="text-center">
+                                    <span class="badge text-bg-light border">{{ customer.order_count }}</span>
+                                </td>
+                                <td class="fw-semibold">{{ customer.total_spent|default:0|inr }}</td>
+                                <td class="text-secondary small">{{ customer.date_joined|date:"M d, Y" }}</td>
+                                <td>
+                                    {% if customer.is_active %}
+                                        <span class="status-badge status-delivered">Active</span>
+                                    {% else %}
+                                        <span class="status-badge status-cancelled">Inactive</span>
+                                    {% endif %}
+                                </td>
+                                <td class="pe-4 text-end">
+                                    <form method="post" action="{% url 'admin_customer_toggle_active' customer.user_id %}" class="d-inline">
+                                        {% csrf_token %}
+                                        {% if customer.is_active %}
+                                            <button type="submit" class="btn btn-sm btn-outline-warning">Deactivate</button>
+                                        {% else %}
+                                            <button type="submit" class="btn btn-sm btn-outline-success">Activate</button>
+                                        {% endif %}
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="text-center py-5 px-4">
+                <i class="bi bi-people fs-2 text-secondary d-block mb-2"></i>
+                <p class="text-secondary small mb-0">No registered customers found.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

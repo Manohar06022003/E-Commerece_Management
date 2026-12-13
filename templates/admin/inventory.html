@@ -1,0 +1,115 @@
+{% extends "admin_base.html" %}
+{% load currency_filters %}
+
+{% block admin_content %}
+<!-- Stock Health Cards -->
+<div class="row row-cols-2 row-cols-lg-4 g-3 mb-4">
+    <div class="col">
+        <a href="{% url 'admin_inventory' %}?status=out" class="text-decoration-none">
+            <div class="card kpi-card p-3 h-100">
+                <div class="text-secondary small">Out of Stock</div>
+                <div class="h4 fw-bold text-danger mb-0">{{ counts.out_of_stock }}</div>
+            </div>
+        </a>
+    </div>
+    <div class="col">
+        <a href="{% url 'admin_inventory' %}?status=low" class="text-decoration-none">
+            <div class="card kpi-card p-3 h-100">
+                <div class="text-secondary small">Low Stock (&le;{{ low_stock_threshold }})</div>
+                <div class="h4 fw-bold text-warning mb-0">{{ counts.low_stock }}</div>
+            </div>
+        </a>
+    </div>
+    <div class="col">
+        <a href="{% url 'admin_inventory' %}?status=healthy" class="text-decoration-none">
+            <div class="card kpi-card p-3 h-100">
+                <div class="text-secondary small">Healthy Stock</div>
+                <div class="h4 fw-bold text-success mb-0">{{ counts.healthy }}</div>
+            </div>
+        </a>
+    </div>
+    <div class="col">
+        <a href="{% url 'admin_inventory' %}" class="text-decoration-none">
+            <div class="card kpi-card p-3 h-100">
+                <div class="text-secondary small">Total Units Available</div>
+                <div class="h4 fw-bold text-primary mb-0">{{ counts.total_units }}</div>
+            </div>
+        </a>
+    </div>
+</div>
+
+<!-- Inventory Table -->
+<div class="card admin-panel">
+    <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div>
+            <h2 class="h6 fw-bold mb-0">Stock Availability</h2>
+            <span class="text-secondary small">Sorted from lowest stock to highest</span>
+        </div>
+        <div class="btn-group btn-group-sm" role="group" aria-label="Inventory status filter">
+            <a href="{% url 'admin_inventory' %}" class="btn {% if not stock_filter %}btn-primary{% else %}btn-outline-secondary{% endif %}">All</a>
+            <a href="{% url 'admin_inventory' %}?status=out" class="btn {% if stock_filter == 'out' %}btn-danger{% else %}btn-outline-secondary{% endif %}">Out of Stock</a>
+            <a href="{% url 'admin_inventory' %}?status=low" class="btn {% if stock_filter == 'low' %}btn-warning{% else %}btn-outline-secondary{% endif %}">Low Stock</a>
+            <a href="{% url 'admin_inventory' %}?status=healthy" class="btn {% if stock_filter == 'healthy' %}btn-success{% else %}btn-outline-secondary{% endif %}">Healthy</a>
+        </div>
+    </div>
+    <div class="card-body p-0">
+        {% if products %}
+            <div class="table-responsive">
+                <table class="table table-hover admin-table mb-0">
+                    <thead>
+                        <tr>
+                            <th class="ps-4">Product</th>
+                            <th>Category</th>
+                            <th>Unit Price</th>
+                            <th>Stock Status</th>
+                            <th class="pe-4 text-end">Restock / Update</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for product in products %}
+                            <tr>
+                                <td class="ps-4">
+                                    <div class="fw-semibold">{{ product.product_name }}</div>
+                                    <div class="text-secondary small">{{ product.product_brand }}</div>
+                                </td>
+                                <td>{{ product.product_category.category_name }}</td>
+                                <td>{{ product.product_price|inr }}</td>
+                                <td>
+                                    {% if product.product_stock == 0 %}
+                                        <span class="status-badge status-cancelled">Out of Stock</span>
+                                    {% elif product.product_stock <= low_stock_threshold %}
+                                        <span class="status-badge status-pending">Low Stock ({{ product.product_stock }})</span>
+                                    {% else %}
+                                        <span class="status-badge status-delivered">{{ product.product_stock }} units</span>
+                                    {% endif %}
+                                </td>
+                                <td class="pe-4 text-end">
+                                    <form method="post" class="d-inline-flex gap-2 align-items-center justify-content-end">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="product_id" value="{{ product.product_id }}">
+                                        <input
+                                            type="number"
+                                            name="product_stock"
+                                            value="{{ product.product_stock }}"
+                                            min="0"
+                                            class="form-control form-control-sm text-end"
+                                            style="width: 90px;"
+                                            aria-label="Stock for {{ product.product_name }}"
+                                        >
+                                        <button type="submit" class="btn btn-sm btn-primary">Update</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="text-center py-5 px-4">
+                <i class="bi bi-boxes fs-2 text-secondary d-block mb-2"></i>
+                <p class="text-secondary small mb-0">No inventory items match this filter.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
