@@ -1,18 +1,7 @@
 from django import forms
 from django.contrib.auth import get_user_model
 
-from payments.models import Payment
-
 User = get_user_model()
-
-
-class PaymentStatusForm(forms.ModelForm):
-    class Meta:
-        model = Payment
-        fields = ['payment_status']
-        widgets = {
-            'payment_status': forms.Select(attrs={'class': 'form-select form-select-sm'}),
-        }
 
 
 class AdminProfileForm(forms.ModelForm):

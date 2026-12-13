@@ -26,5 +26,6 @@ urlpatterns = [
     path('admin-dashboard/', include('ECM_app.urls')),
     path('admin-dashboard/', include('products.admin_urls')),
     path('admin-dashboard/', include('orders.admin_urls')),
+    path('admin-dashboard/', include('payments.admin_urls')),
     path('logout/', account_views.logout_view, name='logout'),
 ]
