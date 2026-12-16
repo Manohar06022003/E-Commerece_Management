@@ -2,14 +2,36 @@ from django.contrib import messages
 from django.contrib.auth import get_user_model, login, logout
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from ECM_app.utils import admin_required
+from products.services import (
+    get_bestseller_products,
+    get_latest_products,
+    get_public_categories,
+)
 
 from .forms import LoginForm, SignUpForm
-from .services import get_filtered_customers, toggle_customer_active_status
+from .services import (
+    get_customer_dashboard_summary,
+    get_filtered_customers,
+    toggle_customer_active_status,
+)
 
 User = get_user_model()
+
+
+def _get_safe_next_url(request):
+    """Return a validated same-host redirect URL from POST/GET `next`, or empty string."""
+    raw_next = (request.POST.get('next') or request.GET.get('next') or '').strip()
+    if raw_next and url_has_allowed_host_and_scheme(
+        url=raw_next,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        return raw_next
+    return ''
 
 
 def signup_view(request):
@@ -30,19 +52,21 @@ def signup_view(request):
 
 
 def login_view(request):
+    safe_next = _get_safe_next_url(request)
+
     if request.user.is_authenticated:
-        return redirect('dashboard')
+        return redirect(safe_next or 'dashboard')
 
     if request.method == 'POST':
         form = LoginForm(request, data=request.POST)
         if form.is_valid():
             user = form.get_user()
             login(request, user)
-            return redirect('dashboard')
+            return redirect(safe_next or 'dashboard')
     else:
         form = LoginForm(request)
 
-    return render(request, 'login.html', {'form': form})
+    return render(request, 'login.html', {'form': form, 'next': safe_next})
 
 
 @require_POST
@@ -56,7 +80,21 @@ def dashboard_view(request):
     if request.user.is_staff or request.user.is_superuser:
         return redirect('admin_dashboard')
 
-    return render(request, 'customer_dashboard.html')
+    summary = get_customer_dashboard_summary(request.user)
+    categories = get_public_categories()
+    latest_products = list(get_latest_products(limit=8))
+    bestseller_products = list(get_bestseller_products(limit=8))
+
+    context = {
+        'page_title': 'My Dashboard',
+        'active_nav': 'dashboard',
+        'summary': summary,
+        'recent_orders': summary['recent_orders'],
+        'categories': categories,
+        'latest_products': latest_products,
+        'bestseller_products': bestseller_products,
+    }
+    return render(request, 'customer_dashboard.html', context)
 
 
 @admin_required

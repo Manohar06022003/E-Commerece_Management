@@ -2,6 +2,7 @@ import os
 
 from django import forms
 from django.core.exceptions import ValidationError
+from django.core.files.uploadedfile import UploadedFile
 from PIL import Image, UnidentifiedImageError
 
 from .models import Category, Product
@@ -78,9 +79,15 @@ def parse_delete_image_ids(raw_values):
 
 
 class CategoryForm(forms.ModelForm):
+    remove_image = forms.BooleanField(
+        required=False,
+        label='Remove current image',
+        widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+    )
+
     class Meta:
         model = Category
-        fields = ['category_name', 'category_description', 'is_active']
+        fields = ['category_name', 'category_description', 'category_image', 'is_active']
         widgets = {
             'category_name': forms.TextInput(attrs={
                 'class': 'form-control',
@@ -91,8 +98,26 @@ class CategoryForm(forms.ModelForm):
                 'rows': 3,
                 'placeholder': 'Short description of this category',
             }),
+            'category_image': forms.FileInput(attrs={
+                'class': 'form-control',
+                'accept': '.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp',
+            }),
             'is_active': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
         }
+
+    def clean_category_image(self):
+        image = self.cleaned_data.get('category_image')
+        if image and isinstance(image, UploadedFile):
+            validate_product_image_file(image)
+        return image
+
+    def save(self, commit=True):
+        instance = super().save(commit=False)
+        if self.cleaned_data.get('remove_image') and not self.files.get('category_image'):
+            instance.category_image = None
+        if commit:
+            instance.save()
+        return instance
 
 
 class ProductForm(forms.ModelForm):
@@ -135,3 +160,32 @@ class ProductForm(forms.ModelForm):
             }),
             'is_active': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
         }
+
+
+class ProductSearchForm(forms.Form):
+    SORT_CHOICES = [
+        ('newest', 'Newest'),
+        ('price_asc', 'Price: Low to High'),
+        ('price_desc', 'Price: High to Low'),
+        ('name', 'Name: A to Z'),
+    ]
+    STOCK_CHOICES = [
+        ('', 'All Availability'),
+        ('in', 'In Stock Only'),
+    ]
+
+    q = forms.CharField(
+        required=False,
+        max_length=100,
+        strip=True,
+    )
+    sort = forms.ChoiceField(
+        required=False,
+        choices=SORT_CHOICES,
+        initial='newest',
+    )
+    stock = forms.ChoiceField(
+        required=False,
+        choices=STOCK_CHOICES,
+        initial='',
+    )

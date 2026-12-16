@@ -19,6 +19,33 @@
     display: block;
 }
 
+/* Category Image Thumbnails & Edit Preview */
+.category-thumb-placeholder {
+    width: 100%;
+    height: 100%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-ice-muted);
+    font-size: 1.15rem;
+}
+
+.category-edit-preview {
+    background-color: var(--color-deep-ocean);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+}
+
+.category-edit-thumb {
+    width: 64px;
+    height: 64px;
+    border-radius: 0.55rem;
+    overflow: hidden;
+    border: 1px solid var(--color-border);
+    background-color: var(--color-harbour);
+    flex-shrink: 0;
+}
+
 /* Adapt light fallback placeholder SVG cleanly to Deep Ocean dark mode */
 .product-thumb-wrap img[src*="placeholder.svg"],
 .product-detail-stage img[src*="placeholder.svg"] {

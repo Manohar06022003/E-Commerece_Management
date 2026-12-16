@@ -1,0 +1,16 @@
+<nav aria-label="Breadcrumb" class="mb-3">
+    <ol class="breadcrumb breadcrumb-ocean small mb-0">
+        {% if request.user.is_authenticated and not request.user.is_staff and not request.user.is_superuser %}
+            <li class="breadcrumb-item"><a href="{% url 'dashboard' %}" class="text-decoration-none">Dashboard</a></li>
+        {% else %}
+            <li class="breadcrumb-item"><a href="{% url 'shop_home' %}" class="text-decoration-none">Shop</a></li>
+        {% endif %}
+        {% if mid_label and mid_url %}
+            <li class="breadcrumb-item"><a href="{{ mid_url }}" class="text-decoration-none">{{ mid_label }}</a></li>
+        {% endif %}
+        {% if third_label and third_url %}
+            <li class="breadcrumb-item"><a href="{{ third_url }}" class="text-decoration-none">{{ third_label }}</a></li>
+        {% endif %}
+        <li class="breadcrumb-item active text-secondary" aria-current="page">{{ current_label }}</li>
+    </ol>
+</nav>

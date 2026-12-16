@@ -1,0 +1,166 @@
+{% extends "customer_base.html" %}
+{% load currency_filters catalog_tags %}
+
+{% block customer_content %}
+{% include "customer/partials/_breadcrumb.html" with current_label="My Cart" %}
+
+<div class="d-flex flex-wrap align-items-end justify-content-between gap-2 mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Shopping Cart</h1>
+        <p class="section-subtitle mb-0">
+            {{ total_items }} item{{ total_items|pluralize }} across {{ line_count }} product{{ line_count|pluralize }}
+        </p>
+    </div>
+    <a href="{% url 'shop_home' %}" class="btn btn-outline-primary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>Continue Shopping
+    </a>
+</div>
+
+{% if lines %}
+    {% if has_blocking_issues %}
+        <div class="alert alert-warning small d-flex align-items-center gap-2 mb-4" role="alert">
+            <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+            <div>
+                Some items in your cart are unavailable or exceed current stock. Please update quantities or remove them before checkout.
+            </div>
+        </div>
+    {% endif %}
+
+    <div class="row g-4">
+        <!-- Cart Line Items -->
+        <div class="col-12 col-lg-8">
+            <div class="do-card overflow-hidden">
+                <div class="list-group list-group-flush">
+                    {% for line in lines %}
+                        <div class="list-group-item p-3 p-md-4 {% if line.has_issue %}cart-line-issue{% endif %}">
+                            <div class="d-flex flex-column flex-sm-row gap-3">
+                                <!-- Product Image -->
+                                {% if line.is_public %}
+                                    <a href="{% url 'shop_product_detail' line.product.product_id %}" class="flex-shrink-0">
+                                        <img
+                                            src="{{ line.product.primary_image_url }}"
+                                            alt="{{ line.product.product_name }}"
+                                            class="cart-item-thumb"
+                                        >
+                                    </a>
+                                {% else %}
+                                    <img
+                                        src="{{ line.product.primary_image_url }}"
+                                        alt="{{ line.product.product_name }}"
+                                        class="cart-item-thumb opacity-75"
+                                    >
+                                {% endif %}
+
+                                <!-- Info & Controls -->
+                                <div class="flex-grow-1 min-w-0">
+                                    <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-1">
+                                        <div class="min-w-0">
+                                            {% if line.is_public %}
+                                                <a href="{% url 'shop_product_detail' line.product.product_id %}" class="fw-semibold text-decoration-none text-dark d-block text-truncate">
+                                                    {{ line.product.product_name }}
+                                                </a>
+                                            {% else %}
+                                                <div class="fw-semibold text-secondary text-truncate">{{ line.product.product_name }}</div>
+                                            {% endif %}
+                                            <div class="small text-secondary">
+                                                {{ line.product.product_category.category_name }} &middot; {{ line.product.product_brand }}
+                                            </div>
+                                        </div>
+                                        <div class="text-sm-end">
+                                            <div class="fw-bold" style="color: var(--do-brand);">{{ line.subtotal|inr }}</div>
+                                            <div class="small text-secondary">{{ line.unit_price|inr }} each</div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Availability / Stock Issue Banner -->
+                                    {% if line.is_unavailable %}
+                                        <div class="mt-2">
+                                            <span class="status-badge status-out">No longer available</span>
+                                            <span class="small text-danger ms-1">Please remove this item from your cart.</span>
+                                        </div>
+                                    {% elif line.is_out_of_stock %}
+                                        <div class="mt-2">
+                                            <span class="status-badge status-out">Out of Stock</span>
+                                            <span class="small text-danger ms-1">Currently unavailable.</span>
+                                        </div>
+                                    {% elif line.is_insufficient_stock %}
+                                        <div class="mt-2">
+                                            <span class="status-badge status-low">Only {{ line.product.product_stock }} left</span>
+                                            <span class="small text-warning-emphasis ms-1">Reduce quantity to {{ line.product.product_stock }} or fewer.</span>
+                                        </div>
+                                    {% else %}
+                                        <div class="mt-2">
+                                            {% with state=line.product.product_stock|stock_state %}
+                                                <span class="status-badge status-{{ state }}">{{ line.product.product_stock|stock_label }}</span>
+                                            {% endwith %}
+                                        </div>
+                                    {% endif %}
+
+                                    <!-- Quantity Update & Remove Forms -->
+                                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3 pt-2 border-top">
+                                        {% if line.is_public and line.max_qty > 0 %}
+                                            <form method="post" action="{% url 'cart_update' line.item.cart_item_id %}" class="d-inline-flex align-items-center gap-2" data-submit-lock>
+                                                {% csrf_token %}
+                                                {% include "customer/partials/_qty_stepper.html" with value=line.quantity min_val=1 max_val=line.max_qty aria_label="Quantity for "|add:line.product.product_name %}
+                                                <button type="submit" class="btn btn-outline-primary btn-sm">Update</button>
+                                            </form>
+                                        {% else %}
+                                            <span class="small text-secondary">Qty: {{ line.quantity }}</span>
+                                        {% endif %}
+
+                                        <form method="post" action="{% url 'cart_remove' line.item.cart_item_id %}" class="m-0" data-submit-lock>
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-outline-danger btn-sm">
+                                                <i class="bi bi-trash me-1"></i>Remove
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Order Summary Sidebar -->
+        <div class="col-12 col-lg-4">
+            <div class="do-card p-3 p-md-4 cart-summary-sticky">
+                <h2 class="h6 fw-bold pb-3 mb-3 border-bottom">Cart Summary</h2>
+
+                <div class="d-flex justify-content-between small mb-2">
+                    <span class="text-secondary">Items ({{ total_items }})</span>
+                    <span class="fw-medium">{{ grand_total|inr }}</span>
+                </div>
+                <div class="d-flex justify-content-between small mb-3 pb-3 border-bottom">
+                    <span class="text-secondary">Delivery</span>
+                    <span class="text-success fw-medium">Calculated at checkout</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-baseline mb-4">
+                    <span class="fw-bold">Estimated Total</span>
+                    <span class="h4 fw-bold mb-0" style="color: var(--do-brand);">{{ grand_total|inr }}</span>
+                </div>
+
+                {% if can_checkout %}
+                    <button type="button" class="btn btn-primary w-100 py-2 mb-2" disabled aria-disabled="true">
+                        <i class="bi bi-lock me-1"></i>Checkout (Phase 3 — Coming Next)
+                    </button>
+                    <p class="small text-secondary text-center mb-0">
+                        All prices and stock are verified live from the store catalog.
+                    </p>
+                {% else %}
+                    <button type="button" class="btn btn-primary w-100 py-2 mb-2" disabled aria-disabled="true">
+                        Resolve Cart Issues to Checkout
+                    </button>
+                    <p class="small text-danger text-center mb-0">
+                        Update or remove unavailable items above to continue.
+                    </p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+{% else %}
+    {% url 'shop_home' as shop_url %}
+    {% include "customer/partials/_empty_state.html" with icon="bi-cart3" title="Your cart is empty" message="Looks like you haven't added any products to your cart yet. Explore our categories to find something you love." action_url=shop_url action_label="Explore Products" %}
+{% endif %}
+{% endblock %}

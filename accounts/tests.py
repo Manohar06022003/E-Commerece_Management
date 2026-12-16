@@ -539,3 +539,101 @@ class AdminCustomersTests(TestCase):
         self.assertRedirects(super_toggle, customers_url)
         self.customer1.refresh_from_db()
         self.assertTrue(self.customer1.is_active)
+
+
+class CustomerDashboardAndNextRedirectTests(TestCase):
+    def setUp(self):
+        self.customer = User.objects.create_user(
+            username='DashCustomer',
+            email='dash_customer@example.com',
+            password='StrongPassword123!',
+        )
+        self.address = Address.objects.create(
+            user=self.customer,
+            address_type='HOME',
+            door_no='7',
+            street='Harbour Rd',
+            city='Chennai',
+            state='Tamil Nadu',
+            pincode='600001',
+            is_default=True,
+        )
+
+    def test_login_honors_safe_next_and_rejects_open_redirect(self):
+        login_url = reverse('login_views')
+        cart_url = reverse('cart_detail')
+
+        # Safe ?next= honored on POST login
+        resp = self.client.post(
+            f'{login_url}?next={cart_url}',
+            {
+                'username': 'dash_customer@example.com',
+                'password': 'StrongPassword123!',
+                'next': cart_url,
+            },
+        )
+        self.assertRedirects(resp, cart_url)
+
+        # Unsafe external ?next= ignored and falls back to dashboard
+        self.client.logout()
+        evil_resp = self.client.post(
+            login_url,
+            {
+                'username': 'dash_customer@example.com',
+                'password': 'StrongPassword123!',
+                'next': 'https://evil.example.com/steal',
+            },
+        )
+        self.assertRedirects(evil_resp, reverse('dashboard'))
+
+    def test_customer_dashboard_renders_summary_categories_and_empty_states(self):
+        from products.models import Category, Product
+
+        Category.objects.create(category_name='Mobiles', is_active=True)
+        self.client.force_login(self.customer)
+
+        resp = self.client.get(reverse('dashboard'))
+        self.assertEqual(resp.status_code, 200)
+        self.assertTemplateUsed(resp, 'customer_dashboard.html')
+        self.assertContains(resp, 'Welcome back, DashCustomer')
+        self.assertContains(resp, 'Shop by Category')
+        self.assertContains(resp, 'Mobiles')
+        self.assertContains(resp, 'category-card-placeholder')
+        self.assertEqual(resp.context['summary']['saved_addresses'], 1)
+        self.assertEqual(resp.context['summary']['total_orders'], 0)
+        # Best Sellers hidden when no orders exist
+        self.assertNotContains(resp, 'Best Sellers')
+        # Recent Orders empty state shown
+        self.assertContains(resp, "You haven't placed any orders yet")
+
+        # Add active product + order -> Best Sellers & Recent Orders appear
+        cat = Category.objects.get(category_name='Mobiles')
+        prod = Product.objects.create(
+            product_name='Flagship Phone',
+            product_brand='Acme',
+            product_price=Decimal('39999.00'),
+            product_stock=5,
+            is_active=True,
+            product_category=cat,
+        )
+        from orders.models import Order_item
+
+        order = Order.objects.create(
+            user=self.customer,
+            total_amount=Decimal('39999.00'),
+            shipping_address=self.address,
+            order_status='DELIVERED',
+        )
+        Order_item.objects.create(
+            Order=order,
+            product=prod,
+            quantity=1,
+            price=Decimal('39999.00'),
+            subtotal=Decimal('39999.00'),
+        )
+
+        resp2 = self.client.get(reverse('dashboard'))
+        self.assertContains(resp2, 'Best Sellers')
+        self.assertContains(resp2, 'Flagship Phone')
+        self.assertContains(resp2, f'#{order.order_id}')
+        self.assertContains(resp2, '₹39,999')

@@ -1,7 +1,9 @@
 from django.contrib import messages
 from django.core.exceptions import ValidationError
+from django.core.paginator import Paginator
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_GET, require_POST
 
 from ECM_app.utils import admin_required, get_low_stock_threshold
 
@@ -10,6 +12,7 @@ from .forms import (
     MAX_PRODUCT_IMAGES,
     MIN_PRODUCT_IMAGES,
     ProductForm,
+    ProductSearchForm,
     validate_uploaded_image_list,
 )
 from .models import Category, Product
@@ -20,10 +23,17 @@ from .services import (
     delete_product_image,
     filter_inventory_products,
     get_categories_with_counts,
+    get_category_products,
     get_filtered_products,
     get_inventory_counts,
     get_inventory_queryset,
     get_product_detail,
+    get_public_categories,
+    get_public_category_or_404,
+    get_public_product_or_404,
+    get_related_products,
+    get_search_suggestions,
+    search_public_products,
     set_primary_product_image,
     update_product_stock,
     update_product_with_images,
@@ -253,7 +263,7 @@ def admin_product_delete_view(request, product_id):
 @admin_required
 def admin_categories_view(request):
     if request.method == 'POST':
-        form = CategoryForm(request.POST)
+        form = CategoryForm(request.POST, request.FILES)
         if form.is_valid():
             category = form.save()
             messages.success(request, f'Category "{category.category_name}" created successfully.')
@@ -278,18 +288,19 @@ def admin_categories_view(request):
 def admin_category_edit_view(request, category_id):
     category = get_object_or_404(Category, category_id=category_id)
     if request.method == 'POST':
-        form = CategoryForm(request.POST, instance=category)
+        form = CategoryForm(request.POST, request.FILES, instance=category)
         if form.is_valid():
             updated = form.save()
             messages.success(request, f'Category "{updated.category_name}" updated successfully.')
             return redirect('admin_categories')
+        messages.error(request, 'Please correct the errors below to update the category.')
     else:
         form = CategoryForm(instance=category)
 
     context = {
         'active_menu': 'categories',
         'page_title': f'Edit Category: {category.category_name}',
-        'page_subtitle': 'Update category name, description, and active visibility.',
+        'page_subtitle': 'Update category name, description, image, and active visibility.',
         'category': category,
         'form': form,
     }
@@ -343,3 +354,145 @@ def admin_inventory_view(request):
         'low_stock_threshold': low_stock_threshold,
     }
     return render(request, 'products/inventory.html', context)
+
+
+# ===========================
+# Customer / Storefront Views (Public)
+# ===========================
+
+STOREFRONT_PAGE_SIZE = 12
+
+
+@require_GET
+def shop_home_view(request):
+    """Public storefront catalog listing all active products with filters & sorting."""
+    products_qs, search_query, selected_category, sort_key, stock_filter = (
+        search_public_products(
+            query=request.GET.get('q', ''),
+            category_id=request.GET.get('category', ''),
+            sort=request.GET.get('sort', 'newest'),
+            stock_filter=request.GET.get('stock', ''),
+        )
+    )
+    paginator = Paginator(products_qs, STOREFRONT_PAGE_SIZE)
+    page_obj = paginator.get_page(request.GET.get('page'))
+    categories = get_public_categories()
+
+    context = {
+        'page_title': 'Shop All Products',
+        'active_nav': 'shop',
+        'page_obj': page_obj,
+        'products': page_obj.object_list,
+        'total_count': paginator.count,
+        'categories': categories,
+        'search_query': search_query,
+        'selected_category': selected_category,
+        'sort_key': sort_key,
+        'sort_choices': ProductSearchForm.SORT_CHOICES,
+        'stock_filter': stock_filter,
+        'has_filters': bool(search_query or selected_category or stock_filter),
+    }
+    return render(request, 'customer/shop/home.html', context)
+
+
+@require_GET
+def shop_categories_view(request):
+    """Public directory of all active categories with images & product counts."""
+    categories = get_public_categories()
+    context = {
+        'page_title': 'All Categories',
+        'active_nav': 'categories',
+        'categories': categories,
+    }
+    return render(request, 'customer/shop/categories.html', context)
+
+
+@require_GET
+def shop_category_view(request, category_id):
+    """Public category-specific product listing with dedicated empty-state handling."""
+    category = get_public_category_or_404(category_id)
+    products_qs, sort_key, stock_filter = get_category_products(
+        category=category,
+        sort=request.GET.get('sort', 'newest'),
+        stock_filter=request.GET.get('stock', ''),
+    )
+    paginator = Paginator(products_qs, STOREFRONT_PAGE_SIZE)
+    page_obj = paginator.get_page(request.GET.get('page'))
+
+    has_active_filters = bool(stock_filter)
+    category_is_empty = paginator.count == 0 and not has_active_filters
+
+    context = {
+        'page_title': category.category_name,
+        'active_nav': 'categories',
+        'active_category_id': category.category_id,
+        'category': category,
+        'page_obj': page_obj,
+        'products': page_obj.object_list,
+        'total_count': paginator.count,
+        'sort_key': sort_key,
+        'sort_choices': ProductSearchForm.SORT_CHOICES,
+        'stock_filter': stock_filter,
+        'has_active_filters': has_active_filters,
+        'category_is_empty': category_is_empty,
+    }
+    return render(request, 'customer/shop/category.html', context)
+
+
+@require_GET
+def shop_product_detail_view(request, product_id):
+    """Public product detail page with multi-image gallery, stock info, and Add to Cart."""
+    product = get_public_product_or_404(product_id)
+    images = list(product.images.all())
+    related_products = list(get_related_products(product, limit=4))
+
+    context = {
+        'page_title': product.product_name,
+        'active_nav': 'shop',
+        'active_category_id': product.product_category_id,
+        'product': product,
+        'images': images,
+        'primary_image': product.primary_image,
+        'related_products': related_products,
+    }
+    return render(request, 'customer/shop/product_detail.html', context)
+
+
+@require_GET
+def shop_search_view(request):
+    """Public product search results page."""
+    products_qs, search_query, selected_category, sort_key, stock_filter = (
+        search_public_products(
+            query=request.GET.get('q', ''),
+            category_id=request.GET.get('category', ''),
+            sort=request.GET.get('sort', 'newest'),
+            stock_filter=request.GET.get('stock', ''),
+        )
+    )
+    paginator = Paginator(products_qs, STOREFRONT_PAGE_SIZE)
+    page_obj = paginator.get_page(request.GET.get('page'))
+    categories = get_public_categories()
+
+    context = {
+        'page_title': f'Search: {search_query}' if search_query else 'Search Products',
+        'active_nav': 'shop',
+        'page_obj': page_obj,
+        'products': page_obj.object_list,
+        'total_count': paginator.count,
+        'categories': categories,
+        'search_query': search_query,
+        'selected_category': selected_category,
+        'sort_key': sort_key,
+        'sort_choices': ProductSearchForm.SORT_CHOICES,
+        'stock_filter': stock_filter,
+        'has_filters': bool(search_query or selected_category or stock_filter),
+    }
+    return render(request, 'customer/shop/search.html', context)
+
+
+@require_GET
+def shop_search_suggest_view(request):
+    """Lightweight JSON autocomplete endpoint returning up to 8 public product matches."""
+    query = request.GET.get('q', '')
+    results = get_search_suggestions(query=query, limit=8)
+    return JsonResponse({'results': results})

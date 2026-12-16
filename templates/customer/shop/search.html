@@ -1,0 +1,88 @@
+{% extends "customer_base.html" %}
+
+{% block customer_content %}
+{% include "customer/partials/_breadcrumb.html" with current_label="Search" %}
+
+<div class="mb-4">
+    <h1 class="h3 fw-bold mb-1">
+        {% if search_query %}
+            Results for &ldquo;{{ search_query }}&rdquo;
+        {% else %}
+            Search Products
+        {% endif %}
+    </h1>
+    <p class="section-subtitle mb-0">{{ total_count }} product{{ total_count|pluralize }} found</p>
+</div>
+
+<!-- Search & Filter Bar -->
+<div class="do-card p-3 mb-4">
+    <form method="get" action="{% url 'shop_search' %}" class="row g-2 align-items-center">
+        <div class="col-12 col-lg-4">
+            <div class="input-group input-group-sm">
+                <span class="input-group-text bg-white"><i class="bi bi-search text-secondary"></i></span>
+                <input
+                    type="search"
+                    name="q"
+                    value="{{ search_query }}"
+                    class="form-control"
+                    placeholder="Product name, brand, category, or SKU"
+                    maxlength="100"
+                >
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-lg-3">
+            <select name="category" class="form-select form-select-sm" aria-label="Category filter">
+                <option value="">All Categories</option>
+                {% for cat in categories %}
+                    <option value="{{ cat.category_id }}" {% if selected_category == cat.category_id|stringformat:"s" %}selected{% endif %}>
+                        {{ cat.category_name }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-6 col-md-4 col-lg-2">
+            <select name="sort" class="form-select form-select-sm" aria-label="Sort order">
+                {% for code, label in sort_choices %}
+                    <option value="{{ code }}" {% if sort_key == code %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-6 col-md-4 col-lg-1">
+            <div class="form-check mb-0 small">
+                <input
+                    type="checkbox"
+                    name="stock"
+                    value="in"
+                    id="searchInStockCheck"
+                    class="form-check-input"
+                    {% if stock_filter == 'in' %}checked{% endif %}
+                >
+                <label class="form-check-label text-nowrap" for="searchInStockCheck">In stock</label>
+            </div>
+        </div>
+        <div class="col-6 col-lg-2 d-flex gap-2 justify-content-end">
+            <button type="submit" class="btn btn-primary btn-sm flex-grow-1">Search</button>
+            {% if has_filters %}
+                <a href="{% url 'shop_search' %}" class="btn btn-outline-primary btn-sm">Clear</a>
+            {% endif %}
+        </div>
+    </form>
+</div>
+
+{% if products %}
+    <div class="row row-cols-2 row-cols-md-3 row-cols-xl-4 g-3 g-lg-4">
+        {% for product in products %}
+            <div class="col">
+                {% include "customer/partials/_product_card.html" with product=product %}
+            </div>
+        {% endfor %}
+    </div>
+
+    {% with qp="q="|add:search_query|add:"&category="|add:selected_category|add:"&sort="|add:sort_key|add:"&stock="|add:stock_filter %}
+        {% include "customer/partials/_pagination.html" with page_obj=page_obj query_prefix=qp %}
+    {% endwith %}
+{% else %}
+    {% url 'shop_categories' as categories_url %}
+    {% include "customer/partials/_empty_state.html" with icon="bi-search" title="No matching products found" message="We couldn't find any active products matching your search. Try different keywords or explore our categories." action_url=categories_url action_label="Browse all categories" %}
+{% endif %}
+{% endblock %}

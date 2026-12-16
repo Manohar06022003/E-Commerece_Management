@@ -222,26 +222,127 @@ class ProductsAdminTests(TestCase):
     def test_category_crud(self):
         self.client.force_login(self.admin_user)
 
+        list_resp = self.client.get(reverse('admin_categories'))
+        self.assertEqual(list_resp.status_code, 200)
+        self.assertContains(list_resp, 'enctype="multipart/form-data"')
+
         create_resp = self.client.post(reverse('admin_categories'), {
             'category_name': 'Storage',
             'category_description': 'SSDs and drives',
+            'category_image': make_test_image('storage.png', 'PNG'),
             'is_active': True,
         })
         self.assertRedirects(create_resp, reverse('admin_categories'))
         cat = Category.objects.get(category_name='Storage')
+        self.assertTrue(bool(cat.category_image))
+        self.assertTrue(cat.category_image.name.startswith('categories/'))
+        first_image_path = cat.category_image.path
+        self.assertTrue(os.path.exists(first_image_path))
 
-        edit_resp = self.client.post(reverse('admin_category_edit', args=[cat.category_id]), {
+        # Thumbnail preview renders on both category list and edit page
+        after_create_list = self.client.get(reverse('admin_categories'))
+        self.assertContains(after_create_list, cat.category_image.url)
+        edit_page = self.client.get(reverse('admin_category_edit', args=[cat.category_id]))
+        self.assertEqual(edit_page.status_code, 200)
+        self.assertContains(edit_page, 'enctype="multipart/form-data"')
+        self.assertContains(edit_page, cat.category_image.url)
+
+        # Editing without uploading a new file keeps the existing image intact
+        keep_resp = self.client.post(reverse('admin_category_edit', args=[cat.category_id]), {
             'category_name': 'External Storage',
             'category_description': 'NVMe enclosures',
             'is_active': True,
         })
-        self.assertRedirects(edit_resp, reverse('admin_categories'))
+        self.assertRedirects(keep_resp, reverse('admin_categories'))
         cat.refresh_from_db()
         self.assertEqual(cat.category_name, 'External Storage')
+        self.assertEqual(cat.category_image.path, first_image_path)
+        self.assertTrue(os.path.exists(first_image_path))
 
+        # Replacing the image saves the new file and deletes the old file from disk
+        replace_resp = self.client.post(reverse('admin_category_edit', args=[cat.category_id]), {
+            'category_name': 'External Storage',
+            'category_description': 'NVMe enclosures',
+            'category_image': make_test_image('storage_v2.webp', 'WEBP'),
+            'is_active': True,
+        })
+        self.assertRedirects(replace_resp, reverse('admin_categories'))
+        cat.refresh_from_db()
+        second_image_path = cat.category_image.path
+        self.assertNotEqual(second_image_path, first_image_path)
+        self.assertTrue(os.path.exists(second_image_path))
+        self.assertFalse(os.path.exists(first_image_path))
+
+        # Deleting the category cleans up its image file from disk
         del_resp = self.client.post(reverse('admin_category_delete', args=[cat.category_id]))
         self.assertRedirects(del_resp, reverse('admin_categories'))
         self.assertFalse(Category.objects.filter(category_id=cat.category_id).exists())
+        self.assertFalse(os.path.exists(second_image_path))
+
+    def test_category_image_validation_and_removal(self):
+        self.client.force_login(self.admin_user)
+
+        # Reject GIF format via Pillow validation
+        gif_resp = self.client.post(reverse('admin_categories'), {
+            'category_name': 'Bad Gif Cat',
+            'category_description': 'Should fail',
+            'category_image': make_test_image('anim.gif', 'GIF'),
+            'is_active': True,
+        })
+        self.assertEqual(gif_resp.status_code, 200)
+        self.assertFalse(Category.objects.filter(category_name='Bad Gif Cat').exists())
+        self.assertIn('category_image', gif_resp.context['form'].errors)
+
+        # Reject corrupted / non-image file
+        corrupt_file = SimpleUploadedFile('fake.png', b'not-real-image-bytes', content_type='image/png')
+        corrupt_resp = self.client.post(reverse('admin_categories'), {
+            'category_name': 'Corrupt Cat',
+            'category_image': corrupt_file,
+            'is_active': True,
+        })
+        self.assertEqual(corrupt_resp.status_code, 200)
+        self.assertFalse(Category.objects.filter(category_name='Corrupt Cat').exists())
+        self.assertIn('category_image', corrupt_resp.context['form'].errors)
+
+        # Reject file exceeding 10 MB size limit
+        oversized = make_test_image('huge.jpg', 'JPEG')
+        oversized.size = 10 * 1024 * 1024 + 1
+        oversized_form = CategoryForm(
+            data={'category_name': 'Oversized Cat', 'is_active': True},
+            files={'category_image': oversized},
+        )
+        self.assertFalse(oversized_form.is_valid())
+        self.assertIn('category_image', oversized_form.errors)
+
+        # Accept valid JPEG and allow removing image cleanly on edit
+        cat = Category.objects.create(
+            category_name='Removable Img Cat',
+            category_image=make_test_image('valid.jpg', 'JPEG'),
+            is_active=True,
+        )
+        img_path = cat.category_image.path
+        self.assertTrue(os.path.exists(img_path))
+
+        remove_resp = self.client.post(reverse('admin_category_edit', args=[cat.category_id]), {
+            'category_name': 'Removable Img Cat',
+            'category_description': '',
+            'remove_image': 'on',
+            'is_active': True,
+        })
+        self.assertRedirects(remove_resp, reverse('admin_categories'))
+        cat.refresh_from_db()
+        self.assertFalse(bool(cat.category_image))
+        self.assertFalse(os.path.exists(img_path))
+
+        # Protected category deactivation keeps its image file intact on disk
+        self.category.category_image = make_test_image('protected.png', 'PNG')
+        self.category.save()
+        protected_path = self.category.category_image.path
+        self.assertTrue(os.path.exists(protected_path))
+        self.client.post(reverse('admin_category_delete', args=[self.category.category_id]))
+        self.category.refresh_from_db()
+        self.assertFalse(self.category.is_active)
+        self.assertTrue(os.path.exists(protected_path))
 
     def test_inventory_filtering_and_stock_update(self):
         self.client.force_login(self.admin_user)
@@ -685,3 +786,276 @@ class ProductImageManagementTests(TestCase):
         self.assertTrue(Product.objects.filter(product_id=product.product_id).exists())
         self.assertEqual(product.images.count(), 2)
         self.assertEqual(product.primary_image.id, images[0].id)
+
+
+class StorefrontCatalogTests(TestCase):
+    def setUp(self):
+        self.temp_media = tempfile.mkdtemp(prefix='ecm_storefront_test_media_')
+        self.media_override = override_settings(MEDIA_ROOT=self.temp_media)
+        self.media_override.enable()
+        self.addCleanup(self._cleanup_media)
+
+        self.customer = User.objects.create_user(
+            username='shop_customer',
+            email='shop_customer@example.com',
+            password='StrongPassword123!',
+        )
+        self.address = Address.objects.create(
+            user=self.customer,
+            address_type='HOME',
+            door_no='12',
+            street='Ocean Ave',
+            city='Chennai',
+            state='Tamil Nadu',
+            pincode='600001',
+            is_default=True,
+        )
+
+        self.cat_mobiles = Category.objects.create(category_name='Mobiles', is_active=True)
+        self.cat_laptops = Category.objects.create(category_name='Laptops', is_active=True)
+        self.cat_electronics = Category.objects.create(category_name='Electronics', is_active=True)
+        self.cat_empty = Category.objects.create(category_name='Cameras', is_active=True)
+        self.cat_tablets = Category.objects.create(category_name='Tablets', is_active=True)
+        self.cat_tablet_singular = Category.objects.create(category_name='Tablet', is_active=True)
+        self.cat_inactive = Category.objects.create(category_name='Discontinued', is_active=False)
+
+        self.active_phone = Product.objects.create(
+            product_name='Deep Ocean Phone',
+            product_brand='Nova',
+            product_description='Crisp OLED display\n5G connectivity',
+            product_price=Decimal('45000.00'),
+            product_stock=12,
+            is_active=True,
+            product_category=self.cat_mobiles,
+        )
+        self.phone_img1 = ProductImage.objects.create(
+            product=self.active_phone,
+            image=make_test_image('phone1.png', 'PNG'),
+            is_primary=True,
+        )
+        self.phone_img2 = ProductImage.objects.create(
+            product=self.active_phone,
+            image=make_test_image('phone2.png', 'PNG'),
+            is_primary=False,
+        )
+
+        self.oos_laptop = Product.objects.create(
+            product_name='OceanBook Pro',
+            product_brand='Dell',
+            product_price=Decimal('85000.00'),
+            product_stock=0,
+            is_active=True,
+            product_category=self.cat_laptops,
+        )
+        self.low_stock_gadget = Product.objects.create(
+            product_name='Smart Hub Mini',
+            product_brand='Anker',
+            product_price=Decimal('2999.00'),
+            product_stock=4,
+            is_active=True,
+            product_category=self.cat_electronics,
+        )
+        self.gadget_img = ProductImage.objects.create(
+            product=self.low_stock_gadget,
+            image=make_test_image('hub1.png', 'PNG'),
+            is_primary=True,
+        )
+        self.inactive_phone = Product.objects.create(
+            product_name='Draft Phone',
+            product_brand='Nova',
+            product_price=Decimal('25000.00'),
+            product_stock=8,
+            is_active=False,
+            product_category=self.cat_mobiles,
+        )
+        self.hidden_cat_product = Product.objects.create(
+            product_name='Active Inside Inactive Cat',
+            product_brand='Legacy',
+            product_price=Decimal('999.00'),
+            product_stock=10,
+            is_active=True,
+            product_category=self.cat_inactive,
+        )
+
+    def _cleanup_media(self):
+        self.media_override.disable()
+        shutil.rmtree(self.temp_media, ignore_errors=True)
+
+    def test_public_storefront_visibility_and_inactive_category_guard(self):
+        # Shop home is public and shows only active products in active categories
+        resp = self.client.get(reverse('shop_home'))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'Deep Ocean Phone')
+        self.assertContains(resp, 'OceanBook Pro')
+        self.assertContains(resp, 'Smart Hub Mini')
+        self.assertNotContains(resp, 'Draft Phone')
+        self.assertNotContains(resp, 'Active Inside Inactive Cat')
+
+        # Inactive product detail -> 404
+        self.assertEqual(
+            self.client.get(reverse('shop_product_detail', args=[self.inactive_phone.product_id])).status_code,
+            404,
+        )
+        # Active product inside inactive category -> 404
+        self.assertEqual(
+            self.client.get(reverse('shop_product_detail', args=[self.hidden_cat_product.product_id])).status_code,
+            404,
+        )
+        # Inactive category page -> 404
+        self.assertEqual(
+            self.client.get(reverse('shop_category', args=[self.cat_inactive.category_id])).status_code,
+            404,
+        )
+
+    def test_category_listing_empty_state_and_automatic_appearance(self):
+        empty_url = reverse('shop_category', args=[self.cat_empty.category_id])
+        resp = self.client.get(empty_url)
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'No products available yet')
+        self.assertContains(resp, 'There are currently no products in this category. Please check back later.')
+        self.assertContains(resp, reverse('shop_categories'))
+        # Must never show products from other categories
+        self.assertNotContains(resp, 'Deep Ocean Phone')
+
+        # Admin adds an active product to Cameras -> appears automatically on next GET
+        Product.objects.create(
+            product_name='Mirrorless Z5',
+            product_brand='Nikon',
+            product_price=Decimal('95000.00'),
+            product_stock=6,
+            is_active=True,
+            product_category=self.cat_empty,
+        )
+        resp_after = self.client.get(empty_url)
+        self.assertEqual(resp_after.status_code, 200)
+        self.assertContains(resp_after, 'Mirrorless Z5')
+        self.assertContains(resp_after, '₹95,000')
+        self.assertNotContains(resp_after, 'No products available yet')
+
+    def test_category_image_rendering_with_and_without_image(self):
+        from .services import get_public_categories
+
+        self.cat_mobiles.category_image = make_test_image('mobiles_cat.png', 'PNG')
+        self.cat_mobiles.save()
+
+        categories = get_public_categories()
+        categories_by_name = {c.category_name: c for c in categories}
+
+        # Dynamic static-mapping attributes are no longer attached
+        for cat in categories:
+            self.assertFalse(hasattr(cat, 'card_image_url'))
+            self.assertFalse(hasattr(cat, 'image_source'))
+
+        self.assertTrue(bool(categories_by_name['Mobiles'].category_image))
+        self.assertFalse(bool(categories_by_name['Laptops'].category_image))
+
+        # Storefront categories page renders uploaded image for Mobiles and placeholder for others
+        resp = self.client.get(reverse('shop_categories'))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, f'src="{self.cat_mobiles.category_image.url}"')
+        self.assertContains(resp, 'class="category-card-img"')
+        self.assertContains(resp, 'class="category-card-placeholder"')
+
+        # Customer dashboard renders the same category cards cleanly
+        self.client.force_login(self.customer)
+        dash_resp = self.client.get(reverse('dashboard'))
+        self.assertEqual(dash_resp.status_code, 200)
+        self.assertContains(dash_resp, f'src="{self.cat_mobiles.category_image.url}"')
+        self.assertContains(dash_resp, 'class="category-card-placeholder"')
+
+    def test_product_detail_gallery_stock_and_disabled_oos(self):
+        resp = self.client.get(reverse('shop_product_detail', args=[self.active_phone.product_id]))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'Deep Ocean Phone')
+        self.assertContains(resp, '₹45,000')
+        self.assertContains(resp, self.active_phone.sku)
+        self.assertContains(resp, self.phone_img1.image.url)
+        self.assertContains(resp, self.phone_img2.image.url)
+        self.assertContains(resp, 'data-gallery-stage-img')
+
+        # Out-of-stock product disables Add to Cart
+        self.client.force_login(self.customer)
+        oos_resp = self.client.get(reverse('shop_product_detail', args=[self.oos_laptop.product_id]))
+        self.assertEqual(oos_resp.status_code, 200)
+        self.assertContains(oos_resp, 'Currently Out of Stock')
+        self.assertContains(oos_resp, 'disabled aria-disabled="true"')
+
+    def test_search_and_live_suggestions_json(self):
+        # Search by SKU & name
+        sku_resp = self.client.get(reverse('shop_search'), {'q': self.active_phone.sku})
+        self.assertEqual(sku_resp.status_code, 200)
+        self.assertContains(sku_resp, 'Deep Ocean Phone')
+        self.assertNotContains(sku_resp, 'OceanBook Pro')
+
+        # Live suggest returns JSON with only public products
+        suggest_resp = self.client.get(reverse('shop_search_suggest'), {'q': 'Phone'})
+        self.assertEqual(suggest_resp.status_code, 200)
+        payload = suggest_resp.json()
+        names = [r['name'] for r in payload['results']]
+        self.assertIn('Deep Ocean Phone', names)
+        self.assertNotIn('Draft Phone', names)
+        self.assertEqual(payload['results'][0]['price_display'], '₹45,000')
+
+        # Inactive-category product never appears in suggestions
+        hidden_suggest = self.client.get(reverse('shop_search_suggest'), {'q': 'Inactive Cat'})
+        self.assertEqual(hidden_suggest.json()['results'], [])
+
+    def test_negative_price_rejected_by_model_and_form(self):
+        form = ProductForm(data={
+            'product_name': 'Bad Price Item',
+            'product_brand': 'Acme',
+            'product_category': self.cat_mobiles.category_id,
+            'product_price': '-10.00',
+            'product_stock': 5,
+            'is_active': True,
+        })
+        self.assertFalse(form.is_valid())
+        self.assertIn('product_price', form.errors)
+
+    def test_bestsellers_hidden_when_no_orders_and_shown_after_order(self):
+        from .services import get_bestseller_products
+
+        self.assertEqual(list(get_bestseller_products()), [])
+
+        order = Order.objects.create(
+            user=self.customer,
+            total_amount=Decimal('45000.00'),
+            shipping_address=self.address,
+            order_status='DELIVERED',
+        )
+        Order_item.objects.create(
+            Order=order,
+            product=self.active_phone,
+            quantity=3,
+            price=Decimal('45000.00'),
+            subtotal=Decimal('135000.00'),
+        )
+        bestsellers = list(get_bestseller_products())
+        self.assertEqual(bestsellers, [self.active_phone])
+
+    def test_category_listing_avoids_n_plus_1_queries(self):
+        cat_url = reverse('shop_category', args=[self.cat_mobiles.category_id])
+        # Constant 5 queries: category, count, nav_categories, products page, images prefetch
+        with self.assertNumQueries(5):
+            resp = self.client.get(cat_url)
+            self.assertEqual(resp.status_code, 200)
+
+        # Adding more products with images keeps query count constant at 5 (no N+1)
+        for idx in range(4):
+            extra = Product.objects.create(
+                product_name=f'Extra Mobile {idx}',
+                product_brand='Nova',
+                product_price=Decimal('19999.00'),
+                product_stock=7,
+                is_active=True,
+                product_category=self.cat_mobiles,
+            )
+            ProductImage.objects.create(
+                product=extra,
+                image=make_test_image(f'extra_{idx}.png', 'PNG'),
+                is_primary=True,
+            )
+
+        with self.assertNumQueries(5):
+            resp_more = self.client.get(cat_url)
+            self.assertEqual(resp_more.status_code, 200)

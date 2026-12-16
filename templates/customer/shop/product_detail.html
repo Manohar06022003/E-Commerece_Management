@@ -1,0 +1,144 @@
+{% extends "customer_base.html" %}
+{% load static currency_filters catalog_tags %}
+
+{% block customer_content %}
+{% url 'shop_categories' as categories_url %}
+{% url 'shop_category' product.product_category_id as category_url %}
+{% include "customer/partials/_breadcrumb.html" with mid_label="Categories" mid_url=categories_url third_label=product.product_category.category_name third_url=category_url current_label=product.product_name %}
+
+{% with state=product.product_stock|stock_state max_qty=product.product_stock|max_cart_qty %}
+<div class="do-card p-3 p-md-4 mb-5">
+    <div class="row g-4">
+        <!-- Multi-Image Gallery (reuses products/js/product_images.js initDetailGallery) -->
+        <div class="col-12 col-lg-5">
+            <div class="product-detail-stage mb-3">
+                <img
+                    src="{{ product.primary_image_url }}"
+                    alt="{{ product.product_name }}"
+                    data-gallery-stage-img
+                >
+                {% if primary_image %}
+                    <span class="product-primary-pill" data-gallery-stage-primary>Primary</span>
+                {% endif %}
+            </div>
+
+            {% if images %}
+                <div class="product-detail-thumbs">
+                    {% for img in images %}
+                        <button
+                            type="button"
+                            class="product-detail-thumb-btn {% if primary_image and img.id == primary_image.id %}active{% endif %}"
+                            data-gallery-thumb
+                            data-image-url="{{ img.image.url }}"
+                            data-is-primary="{% if img.is_primary %}true{% else %}false{% endif %}"
+                            aria-label="View image {{ forloop.counter }}{% if img.is_primary %} (Primary){% endif %}"
+                        >
+                            <img src="{{ img.image.url }}" alt="{{ product.product_name }} image {{ forloop.counter }}">
+                            {% if img.is_primary %}
+                                <span class="product-detail-thumb-primary">Primary</span>
+                            {% endif %}
+                        </button>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Product Details & Purchase Box -->
+        <div class="col-12 col-lg-7 d-flex flex-column">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                <a href="{% url 'shop_category' product.product_category_id %}" class="product-card-cat">
+                    {{ product.product_category.category_name }}
+                </a>
+                <span class="product-sku-code">{{ product.sku }}</span>
+            </div>
+
+            <h1 class="h2 fw-bold mb-1">{{ product.product_name }}</h1>
+            <div class="text-secondary small mb-3">Brand: <span class="fw-medium text-dark">{{ product.product_brand }}</span></div>
+
+            <div class="d-flex flex-wrap align-items-center gap-3 pb-3 mb-3 border-bottom">
+                <div class="h3 fw-bold mb-0" style="color: var(--do-brand);">{{ product.product_price|inr }}</div>
+                <span class="status-badge status-{{ state }}">{{ product.product_stock|stock_label }}</span>
+                {% if product.product_stock > 0 %}
+                    <span class="small text-secondary">{{ product.product_stock }} available</span>
+                {% endif %}
+            </div>
+
+            <div class="mb-4">
+                <h2 class="h6 fw-bold mb-2">Description</h2>
+                {% if product.product_description %}
+                    <p class="text-secondary mb-0 lh-base">{{ product.product_description|linebreaksbr }}</p>
+                {% else %}
+                    <p class="text-secondary fst-italic mb-0">No detailed description provided for this product.</p>
+                {% endif %}
+            </div>
+
+            <!-- Add to Cart Box -->
+            <div class="mt-auto p-3 rounded-3" style="background-color: var(--do-canvas); border: 1px solid var(--do-border);">
+                {% if product.product_stock <= 0 %}
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                        <div>
+                            <div class="fw-semibold text-danger small">Currently Out of Stock</div>
+                            <div class="text-secondary small">This product cannot be added to your cart right now.</div>
+                        </div>
+                        <button type="button" class="btn btn-primary" disabled aria-disabled="true">
+                            Out of Stock
+                        </button>
+                    </div>
+                {% elif request.user.is_staff or request.user.is_superuser %}
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                        <span class="small text-secondary">Viewing storefront as administrator (read-only preview).</span>
+                        <a href="{% url 'admin_product_edit' product.product_id %}" class="btn btn-outline-primary btn-sm">
+                            <i class="bi bi-pencil me-1"></i>Edit in Admin
+                        </a>
+                    </div>
+                {% elif request.user.is_authenticated %}
+                    <form method="post" action="{% url 'cart_add' product.product_id %}" class="d-flex flex-wrap align-items-center gap-3" data-submit-lock>
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        <div>
+                            <div class="small text-secondary fw-medium mb-1">Quantity</div>
+                            {% include "customer/partials/_qty_stepper.html" with value=1 min_val=1 max_val=max_qty aria_label="Quantity to add" %}
+                        </div>
+                        <div class="flex-grow-1 align-self-end">
+                            <button type="submit" class="btn btn-primary w-100 py-2">
+                                <i class="bi bi-cart-plus me-1"></i>Add to Cart
+                            </button>
+                        </div>
+                    </form>
+                {% else %}
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                        <div class="small text-secondary">Sign in to add this item to your shopping cart.</div>
+                        <a href="{% url 'login_views' %}?next={{ request.get_full_path|urlencode }}" class="btn btn-primary px-4">
+                            <i class="bi bi-box-arrow-in-right me-1"></i>Sign In to Add to Cart
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endwith %}
+
+<!-- Related Products Rail -->
+{% if related_products %}
+<section aria-label="More products in this category">
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-2 mb-3">
+        <h2 class="section-heading mb-0">More from {{ product.product_category.category_name }}</h2>
+        <a href="{% url 'shop_category' product.product_category_id %}" class="small fw-semibold text-decoration-none">
+            View category <i class="bi bi-arrow-right"></i>
+        </a>
+    </div>
+    <div class="row row-cols-2 row-cols-md-3 row-cols-xl-4 g-3 g-lg-4">
+        {% for rel in related_products %}
+            <div class="col">
+                {% include "customer/partials/_product_card.html" with product=rel %}
+            </div>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block customer_extra_js %}
+<script src="{% static 'products/js/product_images.js' %}"></script>
+{% endblock %}

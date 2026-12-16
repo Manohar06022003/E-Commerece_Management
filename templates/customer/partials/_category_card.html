@@ -1,0 +1,28 @@
+<a href="{% url 'shop_category' category.category_id %}" class="category-card">
+    <div class="category-card-media">
+        {% if category.category_image %}
+            <img
+                src="{{ category.category_image.url }}"
+                alt="{{ category.category_name }}"
+                class="category-card-img"
+                width="400"
+                height="300"
+                loading="lazy"
+            >
+        {% else %}
+            <div class="category-card-placeholder">
+                <span class="category-placeholder-initial" aria-hidden="true">{{ category.category_name|slice:":1"|upper }}</span>
+                <span class="category-placeholder-tag">
+                    <i class="bi bi-tag" aria-hidden="true"></i>
+                    <span>Category</span>
+                </span>
+            </div>
+        {% endif %}
+    </div>
+    <div class="category-card-body">
+        <div class="category-card-title text-truncate">{{ category.category_name }}</div>
+        <div class="category-card-meta">
+            {{ category.active_product_count }} product{{ category.active_product_count|pluralize }}
+        </div>
+    </div>
+</a>

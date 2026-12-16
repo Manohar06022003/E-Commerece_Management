@@ -1,0 +1,28 @@
+{% extends "customer_base.html" %}
+
+{% block customer_content %}
+{% include "customer/partials/_breadcrumb.html" with current_label="Categories" %}
+
+<div class="d-flex flex-wrap align-items-end justify-content-between gap-2 mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-1">All Categories</h1>
+        <p class="section-subtitle mb-0">Choose a category to explore available products.</p>
+    </div>
+    <a href="{% url 'shop_home' %}" class="btn btn-outline-primary btn-sm">
+        View All Products
+    </a>
+</div>
+
+{% if categories %}
+    <div class="row row-cols-2 row-cols-sm-3 row-cols-lg-4 row-cols-xl-6 g-3 g-lg-4">
+        {% for category in categories %}
+            <div class="col">
+                {% include "customer/partials/_category_card.html" with category=category %}
+            </div>
+        {% endfor %}
+    </div>
+{% else %}
+    {% url 'shop_home' as shop_url %}
+    {% include "customer/partials/_empty_state.html" with icon="bi-grid" title="No categories available yet" message="Categories will appear here as soon as they are added by the store administrator." action_url=shop_url action_label="Back to Storefront" %}
+{% endif %}
+{% endblock %}

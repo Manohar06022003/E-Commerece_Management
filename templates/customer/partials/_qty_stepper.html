@@ -1,0 +1,31 @@
+<div class="qty-stepper" data-qty-stepper>
+    <button
+        type="button"
+        class="qty-stepper-btn"
+        data-qty-dec
+        aria-label="Decrease quantity"
+        {% if disabled %}disabled{% endif %}
+    >
+        <i class="bi bi-dash"></i>
+    </button>
+    <input
+        type="number"
+        name="{{ input_name|default:'quantity' }}"
+        value="{{ value|default:1 }}"
+        min="{{ min_val|default:1 }}"
+        max="{{ max_val|default:10 }}"
+        class="qty-stepper-input"
+        aria-label="{{ aria_label|default:'Quantity' }}"
+        data-qty-input
+        {% if disabled %}disabled{% endif %}
+    >
+    <button
+        type="button"
+        class="qty-stepper-btn"
+        data-qty-inc
+        aria-label="Increase quantity"
+        {% if disabled %}disabled{% endif %}
+    >
+        <i class="bi bi-plus"></i>
+    </button>
+</div>

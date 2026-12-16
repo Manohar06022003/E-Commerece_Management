@@ -29,3 +29,17 @@ def admin_required(view_func):
         return view_func(request, *args, **kwargs)
 
     return _wrapped
+
+
+def customer_required(view_func):
+    """Restrict access to authenticated non-staff customer accounts."""
+
+    @wraps(view_func)
+    @login_required(login_url='login_views')
+    def _wrapped(request, *args, **kwargs):
+        if request.user.is_staff or request.user.is_superuser:
+            messages.info(request, 'Staff accounts use the Admin Console.')
+            return redirect('admin_dashboard')
+        return view_func(request, *args, **kwargs)
+
+    return _wrapped

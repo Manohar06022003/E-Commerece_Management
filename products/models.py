@@ -1,6 +1,8 @@
+from decimal import Decimal
 import os
 import uuid
 
+from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models import Q
 from django.db.models.signals import post_delete
@@ -16,13 +18,58 @@ def product_image_upload_to(instance, filename):
     return f'products/{instance.product_id}/images/{uuid.uuid4().hex}{ext}'
 
 
+def _delete_file_safely(storage, name, cleanup_dirs=0):
+    """Safely remove a file from storage and optionally prune empty parent directories."""
+    if not name:
+        return
+    file_path = None
+    try:
+        file_path = storage.path(name)
+    except (NotImplementedError, ValueError, OSError):
+        file_path = None
+    try:
+        if storage.exists(name):
+            storage.delete(name)
+    except OSError:
+        pass
+    if file_path and cleanup_dirs > 0:
+        current_dir = os.path.dirname(file_path)
+        for _ in range(cleanup_dirs):
+            try:
+                if os.path.isdir(current_dir) and not os.listdir(current_dir):
+                    os.rmdir(current_dir)
+                else:
+                    break
+            except OSError:
+                break
+            current_dir = os.path.dirname(current_dir)
+
+
 class Category(models.Model):
 
     category_id = models.AutoField(primary_key= True )
     category_name = models.CharField(max_length=100,unique=True)
     category_description=models.TextField(blank=True , null= True)
+    category_image = models.ImageField(upload_to='categories/', blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add = True)
     is_active = models.BooleanField(default = True)
+
+    def save(self, *args, **kwargs):
+        old_file = None
+        update_fields = kwargs.get('update_fields')
+        check_image = update_fields is None or 'category_image' in update_fields
+        if check_image and self.pk:
+            old_cat = Category.objects.filter(pk=self.pk).only('category_image').first()
+            if old_cat and old_cat.category_image and old_cat.category_image.name:
+                old_file = (old_cat.category_image.storage, old_cat.category_image.name)
+
+        super().save(*args, **kwargs)
+
+        if old_file:
+            new_name = self.category_image.name if self.category_image else ''
+            old_storage, old_name = old_file
+            if old_name != new_name:
+                _delete_file_safely(old_storage, old_name, cleanup_dirs=1)
 
     def __str__(self):
 
@@ -35,7 +82,11 @@ class Product(models.Model):
     product_name = models.CharField(max_length = 100 , unique =True)
     product_brand = models.CharField(max_length = 150)
     product_description = models.TextField(blank = True , null = True)
-    product_price = models.DecimalField(max_digits = 20 , decimal_places = 2)
+    product_price = models.DecimalField(
+        max_digits=20,
+        decimal_places=2,
+        validators=[MinValueValidator(Decimal('0.00'))],
+    )
     product_stock = models.PositiveIntegerField(default=0)
     is_active = models.BooleanField(default=True)
     created_at= models.DateTimeField(auto_now_add = True)
@@ -113,30 +164,21 @@ class ProductImage(models.Model):
         return f"{self.product.product_name} ({role} #{self.pk})"
 
 
+@receiver(post_delete, sender=Category)
+def delete_category_image_file(sender, instance, **kwargs):
+    """Remove the category image file (and empty categories dir) from disk on Category deletion."""
+    if not instance.category_image or not instance.category_image.name:
+        return
+    _delete_file_safely(
+        instance.category_image.storage,
+        instance.category_image.name,
+        cleanup_dirs=1,
+    )
+
+
 @receiver(post_delete, sender=ProductImage)
 def delete_product_image_file(sender, instance, **kwargs):
     """Remove the image file (and empty parent dirs) from disk on ProductImage deletion."""
     if not instance.image or not instance.image.name:
         return
-    storage = instance.image.storage
-    name = instance.image.name
-    file_path = None
-    try:
-        file_path = storage.path(name)
-    except (NotImplementedError, ValueError, OSError):
-        file_path = None
-    try:
-        if storage.exists(name):
-            storage.delete(name)
-    except OSError:
-        pass
-    if file_path:
-        # Clean up empty products/<id>/images and products/<id> directories safely.
-        images_dir = os.path.dirname(file_path)
-        product_dir = os.path.dirname(images_dir)
-        for directory in (images_dir, product_dir):
-            try:
-                if os.path.isdir(directory) and not os.listdir(directory):
-                    os.rmdir(directory)
-            except OSError:
-                break
+    _delete_file_safely(instance.image.storage, instance.image.name, cleanup_dirs=2)

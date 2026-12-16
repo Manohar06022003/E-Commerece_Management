@@ -87,6 +87,9 @@
 
                             <form method="post" action="" novalidate>
                                 {% csrf_token %}
+                                {% if next %}
+                                    <input type="hidden" name="next" value="{{ next }}">
+                                {% endif %}
 
                                 <!-- Email (LoginForm.username) -->
                                 <div class="mb-3">

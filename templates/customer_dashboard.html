@@ -1,0 +1,210 @@
+{% extends "customer_base.html" %}
+{% load currency_filters %}
+
+{% block customer_content %}
+<!-- Welcome Hero Banner -->
+<section class="customer-hero p-4 p-md-5 mb-4" aria-label="Welcome banner">
+    <div class="row align-items-center gy-3 position-relative" style="z-index: 1;">
+        <div class="col-lg-8">
+            <!-- <span class="customer-hero-badge mb-3">
+                <i class="bi bi-sparkles"></i>
+                <span>ECM Store Member</span>
+            </span> -->
+            <h1 class="h3 fw-bold mb-2">Welcome back, {{ request.user.username }}</h1>
+            <p class="customer-hero-sub mb-0">
+                Explore live store categories, discover new arrivals, and manage your shopping cart in one place.
+            </p>
+        </div>
+        <div class="col-lg-4 d-flex flex-wrap justify-content-lg-end gap-2">
+            <a href="{% url 'shop_categories' %}" class="btn btn-accent px-3 py-2">
+                <i class="bi bi-grid me-1"></i>Browse Categories
+            </a>
+            <a href="{% url 'cart_detail' %}" class="btn btn-outline-light-ocean px-3 py-2">
+                <i class="bi bi-cart3 me-1"></i>View Cart ({{ summary.cart_items }})
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- Quick Summary Strip -->
+<!-- <section aria-label="Account quick summary" class="mb-5"> -->
+    <!-- <div class="row row-cols-2 row-cols-lg-4 g-3">
+        <div class="col">
+            <div class="summary-kpi-card p-3 p-md-4 h-100 d-flex align-items-center justify-content-between gap-2">
+                <div class="min-w-0">
+                    <div class="text-secondary small fw-medium mb-1">Total Orders</div>
+                    <div class="summary-kpi-value">{{ summary.total_orders }}</div>
+                </div>
+                <span class="summary-kpi-icon summary-kpi-icon-ocean">
+                    <i class="bi bi-receipt"></i>
+                </span>
+            </div>
+        </div>
+
+        <div class="col">
+            <div class="summary-kpi-card p-3 p-md-4 h-100 d-flex align-items-center justify-content-between gap-2">
+                <div class="min-w-0">
+                    <div class="text-secondary small fw-medium mb-1">Active Orders</div>
+                    <div class="summary-kpi-value">{{ summary.active_orders }}</div>
+                </div>
+                <span class="summary-kpi-icon summary-kpi-icon-amber">
+                    <i class="bi bi-truck"></i>
+                </span>
+            </div>
+        </div>
+
+        <div class="col">
+            <a href="{% url 'cart_detail' %}" class="text-decoration-none d-block h-100">
+                <div class="summary-kpi-card p-3 p-md-4 h-100 d-flex align-items-center justify-content-between gap-2">
+                    <div class="min-w-0">
+                        <div class="text-secondary small fw-medium mb-1">Cart Items</div>
+                        <div class="summary-kpi-value">{{ summary.cart_items }}</div>
+                    </div>
+                    <span class="summary-kpi-icon summary-kpi-icon-indigo">
+                        <i class="bi bi-cart3"></i>
+                    </span>
+                </div>
+            </a>
+        </div>
+
+        <div class="col">
+            <div class="summary-kpi-card p-3 p-md-4 h-100 d-flex align-items-center justify-content-between gap-2">
+                <div class="min-w-0">
+                    <div class="text-secondary small fw-medium mb-1">Saved Addresses</div>
+                    <div class="summary-kpi-value">{{ summary.saved_addresses }}</div>
+                </div>
+                <span class="summary-kpi-icon summary-kpi-icon-green">
+                    <i class="bi bi-geo-alt"></i>
+                </span>
+            </div>
+        </div>
+    </div> -->
+<!-- </section> -->
+
+<!-- Priority Section: Shop by Category -->
+<section aria-label="Shop by category" class="mb-5">
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-2 mb-3">
+        <div>
+            <h2 class="section-heading mb-1">Shop by Category</h2>
+            <p class="section-subtitle mb-0">Browse live collections directly from our catalog.</p>
+        </div>
+        <a href="{% url 'shop_categories' %}" class="small fw-semibold text-decoration-none">
+            View all categories <i class="bi bi-arrow-right"></i>
+        </a>
+    </div>
+
+    {% if categories %}
+        <div class="row row-cols-2 row-cols-sm-3 row-cols-lg-4 row-cols-xl-6 g-3 g-lg-4">
+            {% for category in categories %}
+                <div class="col">
+                    {% include "customer/partials/_category_card.html" with category=category %}
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        {% url 'shop_home' as shop_url %}
+        {% include "customer/partials/_empty_state.html" with icon="bi-grid" title="No categories available yet" message="Store categories will appear here once added by the store administrator." action_url=shop_url action_label="Explore Storefront" %}
+    {% endif %}
+</section>
+
+{# Optional Best Sellers Section (shown only when orders exist) #}
+{% if bestseller_products %}
+<section aria-label="Best sellers" class="mb-5">
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-2 mb-3">
+        <div>
+            <h2 class="section-heading mb-1">Best Sellers</h2>
+            <p class="section-subtitle mb-0">Customer favorites ranked by completed sales.</p>
+        </div>
+        <a href="{% url 'shop_home' %}" class="small fw-semibold text-decoration-none">
+            Shop all <i class="bi bi-arrow-right"></i>
+        </a>
+    </div>
+
+    <div class="row row-cols-2 row-cols-md-3 row-cols-xl-4 g-3 g-lg-4">
+        {% for product in bestseller_products %}
+            <div class="col">
+                {% include "customer/partials/_product_card.html" with product=product %}
+            </div>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+
+<!-- Latest Arrivals -->
+<section aria-label="Latest arrivals" class="mb-5">
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-2 mb-3">
+        <div>
+            <h2 class="section-heading mb-1">Latest Arrivals</h2>
+            <p class="section-subtitle mb-0">Freshly added products available now.</p>
+        </div>
+        <a href="{% url 'shop_home' %}" class="small fw-semibold text-decoration-none">
+            View all products <i class="bi bi-arrow-right"></i>
+        </a>
+    </div>
+
+    {% if latest_products %}
+        <div class="row row-cols-2 row-cols-md-3 row-cols-xl-4 g-3 g-lg-4">
+            {% for product in latest_products %}
+                <div class="col">
+                    {% include "customer/partials/_product_card.html" with product=product %}
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        {% url 'shop_categories' as categories_url %}
+        {% include "customer/partials/_empty_state.html" with icon="bi-box-seam" title="No products available yet" message="New products will appear here automatically as soon as they are added to the catalog." action_url=categories_url action_label="Browse all categories" %}
+    {% endif %}
+</section>
+
+<!-- Recent Orders Preview -->
+<section aria-label="Recent orders">
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-2 mb-3">
+        <div>
+            <h2 class="section-heading mb-1">Recent Orders</h2>
+            <p class="section-subtitle mb-0">Your latest order activity at a glance.</p>
+        </div>
+    </div>
+
+    <div class="do-card overflow-hidden">
+        {% if recent_orders %}
+            <div class="table-responsive">
+                <table class="table customer-table mb-0">
+                    <thead>
+                        <tr>
+                            <th>Order ID</th>
+                            <th>Date</th>
+                            <th class="text-center">Items</th>
+                            <th>Total</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for order in recent_orders %}
+                            <tr>
+                                <td class="fw-semibold">#{{ order.order_id }}</td>
+                                <td class="text-secondary small text-nowrap">{{ order.created_at|date:"M d, Y" }}</td>
+                                <td class="text-center">{{ order.item_count }}</td>
+                                <td class="fw-semibold text-nowrap">{{ order.total_amount|inr }}</td>
+                                <td>
+                                    <span class="status-badge status-{{ order.order_status|lower }}">
+                                        {{ order.get_order_status_display }}
+                                    </span>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="text-center py-5 px-4">
+                <div class="empty-state-icon mx-auto" aria-hidden="true">
+                    <i class="bi bi-bag"></i>
+                </div>
+                <h3 class="h6 fw-bold mb-1">You haven't placed any orders yet</h3>
+                <p class="text-secondary small mb-3">Browse our categories and add products to your cart to get started.</p>
+                <a href="{% url 'shop_home' %}" class="btn btn-primary btn-sm px-4">Start Shopping</a>
+            </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

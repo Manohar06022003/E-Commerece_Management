@@ -1,0 +1,25 @@
+<footer class="customer-footer py-4 mt-5">
+    <div class="container">
+        <div class="row align-items-center gy-3">
+            <div class="col-md-6">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="customer-brand-icon" style="width: 1.85rem; height: 1.85rem; font-size: 0.85rem;">
+                        <i class="bi bi-bag-check-fill"></i>
+                    </span>
+                    <span class="fw-bold text-dark">ECM Store</span>
+                </div>
+                <p class="small mb-0 mt-1">Modern catalog, live stock visibility, and seamless shopping.</p>
+            </div>
+            <div class="col-md-6 text-md-end small">
+                <div class="d-flex flex-wrap justify-content-md-end gap-3">
+                    <a href="{% url 'shop_home' %}" class="text-decoration-none">Shop</a>
+                    <a href="{% url 'shop_categories' %}" class="text-decoration-none">Categories</a>
+                    {% if request.user.is_authenticated and not request.user.is_staff and not request.user.is_superuser %}
+                        <a href="{% url 'dashboard' %}" class="text-decoration-none">My Dashboard</a>
+                        <a href="{% url 'cart_detail' %}" class="text-decoration-none">My Cart</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</footer>

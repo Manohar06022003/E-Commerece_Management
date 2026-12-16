@@ -1,0 +1,92 @@
+{% extends "customer_base.html" %}
+
+{% block customer_content %}
+{% include "customer/partials/_breadcrumb.html" with current_label="All Products" %}
+
+<div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Shop All Products</h1>
+        <p class="section-subtitle mb-0">{{ total_count }} active product{{ total_count|pluralize }} available</p>
+    </div>
+    <a href="{% url 'shop_categories' %}" class="btn btn-outline-primary btn-sm">
+        <i class="bi bi-grid me-1"></i>Browse by Category
+    </a>
+</div>
+
+<!-- Filter & Sort Bar -->
+<div class="do-card p-3 mb-4">
+    <form method="get" action="{% url 'shop_home' %}" class="row g-2 align-items-center">
+        <div class="col-12 col-lg-4">
+            <div class="input-group input-group-sm">
+                <span class="input-group-text bg-white"><i class="bi bi-search text-secondary"></i></span>
+                <input
+                    type="search"
+                    name="q"
+                    value="{{ search_query }}"
+                    class="form-control"
+                    placeholder="Filter by product, brand, or SKU"
+                    maxlength="100"
+                >
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-lg-3">
+            <select name="category" class="form-select form-select-sm" aria-label="Filter by category">
+                <option value="">All Categories</option>
+                {% for cat in categories %}
+                    <option value="{{ cat.category_id }}" {% if selected_category == cat.category_id|stringformat:"s" %}selected{% endif %}>
+                        {{ cat.category_name }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-6 col-md-4 col-lg-2">
+            <select name="sort" class="form-select form-select-sm" aria-label="Sort products">
+                {% for code, label in sort_choices %}
+                    <option value="{{ code }}" {% if sort_key == code %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-6 col-md-4 col-lg-1">
+            <div class="form-check mb-0 small">
+                <input
+                    type="checkbox"
+                    name="stock"
+                    value="in"
+                    id="shopInStockCheck"
+                    class="form-check-input"
+                    {% if stock_filter == 'in' %}checked{% endif %}
+                >
+                <label class="form-check-label text-nowrap" for="shopInStockCheck">In stock</label>
+            </div>
+        </div>
+        <div class="col-6 col-lg-2 d-flex gap-2 justify-content-end">
+            <button type="submit" class="btn btn-primary btn-sm flex-grow-1">Apply</button>
+            {% if has_filters %}
+                <a href="{% url 'shop_home' %}" class="btn btn-outline-primary btn-sm">Reset</a>
+            {% endif %}
+        </div>
+    </form>
+</div>
+
+{% if products %}
+    <div class="row row-cols-2 row-cols-md-3 row-cols-xl-4 g-3 g-lg-4">
+        {% for product in products %}
+            <div class="col">
+                {% include "customer/partials/_product_card.html" with product=product %}
+            </div>
+        {% endfor %}
+    </div>
+
+    {% with qp="q="|add:search_query|add:"&category="|add:selected_category|add:"&sort="|add:sort_key|add:"&stock="|add:stock_filter %}
+        {% include "customer/partials/_pagination.html" with page_obj=page_obj query_prefix=qp %}
+    {% endwith %}
+{% else %}
+    {% if has_filters %}
+        {% url 'shop_home' as reset_url %}
+        {% include "customer/partials/_empty_state.html" with icon="bi-funnel" title="No products match your filters" message="Try broadening your search keywords or resetting the active filters." action_url=reset_url action_label="Clear Filters" %}
+    {% else %}
+        {% url 'shop_categories' as categories_url %}
+        {% include "customer/partials/_empty_state.html" with icon="bi-box-seam" title="No products available yet" message="Products will appear here automatically as soon as they are published to the catalog." action_url=categories_url action_label="Browse all categories" %}
+    {% endif %}
+{% endif %}
+{% endblock %}

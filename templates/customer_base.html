@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ page_title|default:"Storefront" }} | ECM Store{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/dashboard.css' %}?v=2">
+{% block customer_extra_css %}{% endblock %}
+{% endblock %}
+
+{% block content %}
+<div class="customer-shell d-flex flex-column">
+    {% include "customer/partials/_header.html" %}
+
+    <main class="flex-grow-1 py-4">
+        <div class="container">
+            {% include "customer/partials/_messages.html" %}
+            {% block customer_content %}{% endblock %}
+        </div>
+    </main>
+
+    {% include "customer/partials/_footer.html" %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/customer.js' %}?v=1"></script>
+{% block customer_extra_js %}{% endblock %}
+{% endblock %}

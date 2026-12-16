@@ -2,6 +2,9 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Count, ProtectedError, Q, Sum
 from django.shortcuts import get_object_or_404
+from django.urls import reverse
+
+from ECM_app.templatetags.currency_filters import format_inr
 
 from .forms import (
     MAX_PRODUCT_IMAGES,
@@ -339,3 +342,164 @@ def update_product_stock(product_id, new_stock_raw):
     product.product_stock = new_stock
     product.save(update_fields=['product_stock', 'product_updated_at'])
     return product
+
+
+# ===========================
+# Customer / Storefront Catalog Services
+# ===========================
+
+PUBLIC_SORT_OPTIONS = {
+    'newest': ('-created_at', '-product_id'),
+    'price_asc': ('product_price', '-product_id'),
+    'price_desc': ('-product_price', '-product_id'),
+    'name': ('product_name', '-product_id'),
+}
+
+
+def public_products_qs():
+    """Return base queryset of customer-visible products (active product AND active category)."""
+    return (
+        Product.objects.filter(
+            is_active=True,
+            product_category__is_active=True,
+        )
+        .select_related('product_category')
+        .prefetch_related('images')
+    )
+
+
+def apply_sort(qs, sort_key='newest'):
+    """Apply a whitelisted sort order to a public product queryset."""
+    normalized = str(sort_key or 'newest').strip().lower()
+    if normalized not in PUBLIC_SORT_OPTIONS:
+        normalized = 'newest'
+    return qs.order_by(*PUBLIC_SORT_OPTIONS[normalized]), normalized
+
+
+def get_nav_categories():
+    """Return lightweight active categories (id + name only) for the header nav strip."""
+    return list(
+        Category.objects.filter(is_active=True)
+        .only('category_id', 'category_name')
+        .order_by('category_name')
+    )
+
+
+def get_public_categories():
+    """Return active categories annotated with their active product counts."""
+    return list(
+        Category.objects.filter(is_active=True)
+        .annotate(
+            active_product_count=Count(
+                'products',
+                filter=Q(products__is_active=True),
+            )
+        )
+        .order_by('category_name')
+    )
+
+
+def get_public_category_or_404(category_id):
+    """Return an active Category or raise Http404."""
+    return get_object_or_404(Category, category_id=category_id, is_active=True)
+
+
+def get_public_product_or_404(product_id):
+    """Return an active Product in an active Category with prefetched images, or raise Http404."""
+    return get_object_or_404(public_products_qs(), product_id=product_id)
+
+
+def get_category_products(category, sort='newest', stock_filter=''):
+    """Return sorted public products belonging strictly to `category`."""
+    qs = public_products_qs().filter(product_category=category)
+    normalized_stock = str(stock_filter or '').strip().lower()
+    if normalized_stock == 'in':
+        qs = qs.filter(product_stock__gt=0)
+    else:
+        normalized_stock = ''
+    qs, normalized_sort = apply_sort(qs, sort)
+    return qs, normalized_sort, normalized_stock
+
+
+def search_public_products(query='', category_id='', sort='newest', stock_filter=''):
+    """Search public products by name, brand, category, or SKU with optional filters."""
+    qs = public_products_qs()
+    cleaned_query = str(query or '').strip()[:100]
+
+    if cleaned_query:
+        query_filter = (
+            Q(product_name__icontains=cleaned_query)
+            | Q(product_brand__icontains=cleaned_query)
+            | Q(product_category__category_name__icontains=cleaned_query)
+        )
+        upper_q = cleaned_query.upper()
+        if upper_q.startswith('SKU-') and upper_q[4:].isdigit():
+            query_filter |= Q(product_id=int(upper_q[4:]))
+        qs = qs.filter(query_filter)
+
+    selected_category = str(category_id or '').strip()
+    if selected_category.isdigit():
+        qs = qs.filter(product_category_id=int(selected_category))
+    else:
+        selected_category = ''
+
+    normalized_stock = str(stock_filter or '').strip().lower()
+    if normalized_stock == 'in':
+        qs = qs.filter(product_stock__gt=0)
+    else:
+        normalized_stock = ''
+
+    qs, normalized_sort = apply_sort(qs, sort)
+    return qs, cleaned_query, selected_category, normalized_sort, normalized_stock
+
+
+def get_search_suggestions(query='', limit=8):
+    """Return lightweight public product suggestions for live search autocomplete."""
+    cleaned_query = str(query or '').strip()[:100]
+    if not cleaned_query:
+        return []
+
+    qs, _, _, _, _ = search_public_products(query=cleaned_query, sort='newest')
+    results = []
+    for prod in qs[:limit]:
+        results.append({
+            'id': prod.product_id,
+            'name': prod.product_name,
+            'brand': prod.product_brand,
+            'category': prod.product_category.category_name,
+            'url': reverse('shop_product_detail', args=[prod.product_id]),
+            'price_display': format_inr(prod.product_price),
+            'image': prod.primary_image_url,
+            'in_stock': prod.product_stock > 0,
+        })
+    return results
+
+
+def get_latest_products(limit=8):
+    """Return newest publicly available products."""
+    return public_products_qs().order_by('-created_at', '-product_id')[:limit]
+
+
+def get_bestseller_products(limit=8):
+    """Return publicly available products ranked by non-cancelled units sold."""
+    return (
+        public_products_qs()
+        .annotate(
+            units_sold=Sum(
+                'items__quantity',
+                filter=~Q(items__Order__order_status='CANCELLED'),
+            )
+        )
+        .filter(units_sold__gt=0)
+        .order_by('-units_sold', '-created_at', '-product_id')[:limit]
+    )
+
+
+def get_related_products(product, limit=4):
+    """Return up to `limit` other public products in the same category."""
+    return (
+        public_products_qs()
+        .filter(product_category=product.product_category)
+        .exclude(product_id=product.product_id)
+        .order_by('-created_at', '-product_id')[:limit]
+    )

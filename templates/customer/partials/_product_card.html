@@ -1,0 +1,58 @@
+{% load currency_filters catalog_tags %}
+{% with state=product.product_stock|stock_state %}
+<article class="product-card">
+    <a href="{% url 'shop_product_detail' product.product_id %}" class="product-card-media" aria-label="View {{ product.product_name }}">
+        <img
+            src="{{ product.primary_image_url }}"
+            alt="{{ product.product_name }}"
+            class="product-card-img"
+            width="400"
+            height="400"
+            loading="lazy"
+        >
+        <span class="product-card-stock-pill status-badge status-{{ state }}">
+            {{ product.product_stock|stock_label }}
+        </span>
+    </a>
+
+    <div class="product-card-body">
+        <a href="{% url 'shop_category' product.product_category_id %}" class="product-card-cat mb-1">
+            {{ product.product_category.category_name }}
+        </a>
+        <a href="{% url 'shop_product_detail' product.product_id %}" class="product-card-title mb-1">
+            {{ product.product_name }}
+        </a>
+        <div class="product-card-brand mb-2 text-truncate">{{ product.product_brand }}</div>
+
+        <div class="product-card-price mt-auto mb-3">{{ product.product_price|inr }}</div>
+
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{% url 'shop_product_detail' product.product_id %}" class="btn btn-outline-primary btn-sm flex-grow-1">
+                View Details
+            </a>
+
+            {% if product.product_stock <= 0 %}
+                <button type="button" class="btn btn-primary btn-sm flex-grow-1" disabled aria-disabled="true">
+                    Out of Stock
+                </button>
+            {% elif request.user.is_authenticated and not request.user.is_staff and not request.user.is_superuser %}
+                <form method="post" action="{% url 'cart_add' product.product_id %}" class="flex-grow-1 d-flex" data-submit-lock>
+                    {% csrf_token %}
+                    <input type="hidden" name="quantity" value="1">
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                    <button type="submit" class="btn btn-primary btn-sm w-100">
+                        <i class="bi bi-cart-plus me-1"></i>Add
+                    </button>
+                </form>
+            {% elif not request.user.is_authenticated %}
+                <a
+                    href="{% url 'login_views' %}?next={% url 'shop_product_detail' product.product_id %}"
+                    class="btn btn-primary btn-sm flex-grow-1"
+                >
+                    <i class="bi bi-cart-plus me-1"></i>Add
+                </a>
+            {% endif %}
+        </div>
+    </div>
+</article>
+{% endwith %}

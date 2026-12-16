@@ -1,0 +1,65 @@
+{% extends "customer_base.html" %}
+
+{% block customer_content %}
+{% url 'shop_categories' as categories_url %}
+{% include "customer/partials/_breadcrumb.html" with mid_label="Categories" mid_url=categories_url current_label=category.category_name %}
+
+<!-- Category Header -->
+<div class="do-card p-3 p-md-4 mb-4">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div>
+            <h1 class="h3 fw-bold mb-1">{{ category.category_name }}</h1>
+            {% if category.category_description %}
+                <p class="section-subtitle mb-1">{{ category.category_description }}</p>
+            {% endif %}
+            <div class="small text-secondary">
+                {{ total_count }} product{{ total_count|pluralize }}
+            </div>
+        </div>
+
+        {% if not category_is_empty %}
+            <form method="get" class="d-flex flex-wrap align-items-center gap-2">
+                <div class="form-check mb-0 me-1 small">
+                    <input
+                        type="checkbox"
+                        name="stock"
+                        value="in"
+                        id="categoryInStockCheck"
+                        class="form-check-input"
+                        {% if stock_filter == 'in' %}checked{% endif %}
+                    >
+                    <label class="form-check-label" for="categoryInStockCheck">In stock only</label>
+                </div>
+                <select name="sort" class="form-select form-select-sm" style="width: auto;" aria-label="Sort products">
+                    {% for code, label in sort_choices %}
+                        <option value="{{ code }}" {% if sort_key == code %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+                <button type="submit" class="btn btn-primary btn-sm">Apply</button>
+                {% if has_active_filters %}
+                    <a href="{% url 'shop_category' category.category_id %}" class="btn btn-outline-primary btn-sm">Reset</a>
+                {% endif %}
+            </form>
+        {% endif %}
+    </div>
+</div>
+
+{% if products %}
+    <div class="row row-cols-2 row-cols-md-3 row-cols-xl-4 g-3 g-lg-4">
+        {% for product in products %}
+            <div class="col">
+                {% include "customer/partials/_product_card.html" with product=product %}
+            </div>
+        {% endfor %}
+    </div>
+
+    {% with qp="sort="|add:sort_key|add:"&stock="|add:stock_filter %}
+        {% include "customer/partials/_pagination.html" with page_obj=page_obj query_prefix=qp %}
+    {% endwith %}
+{% elif category_is_empty %}
+    {% include "customer/partials/_empty_state.html" with icon="bi-box-seam" title="No products available yet" message="There are currently no products in this category. Please check back later." action_url=categories_url action_label="Browse all categories" %}
+{% else %}
+    {% url 'shop_category' category.category_id as clear_cat_url %}
+    {% include "customer/partials/_empty_state.html" with icon="bi-funnel" title="No products match your filters" message="No products in this category match the selected availability filter." action_url=clear_cat_url action_label="Clear Filters" %}
+{% endif %}
+{% endblock %}
