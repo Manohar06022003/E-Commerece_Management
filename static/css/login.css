@@ -116,3 +116,34 @@ body {
     color: var(--ecm-primary-hover);
     text-decoration: underline !important;
 }
+
+@media (max-width: 991.98px) {
+    .login-brand-panel .h2 {
+        font-size: 1.5rem;
+    }
+
+    .brand-subtitle {
+        font-size: 0.88rem;
+        line-height: 1.5;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .login-page {
+        min-height: 100dvh;
+    }
+
+    .login-card {
+        border-radius: 1rem;
+    }
+
+    .login-brand-panel .h2 {
+        font-size: 1.35rem;
+    }
+
+    .login-card .form-control,
+    .login-card .toggle-password,
+    .login-btn {
+        min-height: 2.75rem;
+    }
+}

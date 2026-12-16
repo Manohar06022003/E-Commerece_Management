@@ -3,7 +3,7 @@
 
 {% block admin_content %}
 <!-- Stock Health Cards -->
-<div class="row row-cols-2 row-cols-lg-4 g-3 mb-4">
+<div class="row row-cols-2 row-cols-xl-4 g-3 mb-4">
     <div class="col">
         <a href="{% url 'admin_inventory' %}?status=out" class="text-decoration-none">
             <div class="card kpi-card p-3 h-100">
@@ -45,7 +45,7 @@
             <h2 class="h6 fw-bold mb-0">Stock Availability</h2>
             <span class="text-secondary small">Sorted from lowest stock to highest</span>
         </div>
-        <div class="btn-group btn-group-sm" role="group" aria-label="Inventory status filter">
+        <div class="btn-group btn-group-sm inventory-filter-group" role="group" aria-label="Inventory status filter">
             <a href="{% url 'admin_inventory' %}" class="btn {% if not stock_filter %}btn-primary{% else %}btn-outline-secondary{% endif %}">All</a>
             <a href="{% url 'admin_inventory' %}?status=out" class="btn {% if stock_filter == 'out' %}btn-danger{% else %}btn-outline-secondary{% endif %}">Out of Stock</a>
             <a href="{% url 'admin_inventory' %}?status=low" class="btn {% if stock_filter == 'low' %}btn-warning{% else %}btn-outline-secondary{% endif %}">Low Stock</a>
@@ -58,17 +58,17 @@
                 <table class="table table-hover admin-table mb-0">
                     <thead>
                         <tr>
-                            <th class="ps-4">Product</th>
+                            <th class="ps-3 ps-md-4">Product</th>
                             <th>Category</th>
                             <th>Unit Price</th>
                             <th>Stock Status</th>
-                            <th class="pe-4 text-end">Restock / Update</th>
+                            <th class="pe-3 pe-md-4 text-end">Restock / Update</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for product in products %}
                             <tr>
-                                <td class="ps-4">
+                                <td class="ps-3 ps-md-4">
                                     <div class="fw-semibold">{{ product.product_name }}</div>
                                     <div class="text-secondary small">{{ product.product_brand }}</div>
                                 </td>
@@ -83,7 +83,7 @@
                                         <span class="status-badge status-delivered">{{ product.product_stock }} units</span>
                                     {% endif %}
                                 </td>
-                                <td class="pe-4 text-end">
+                                <td class="pe-3 pe-md-4 text-end">
                                     <form method="post" class="d-inline-flex gap-2 align-items-center justify-content-end">
                                         {% csrf_token %}
                                         <input type="hidden" name="product_id" value="{{ product.product_id }}">
@@ -92,8 +92,7 @@
                                             name="product_stock"
                                             value="{{ product.product_stock }}"
                                             min="0"
-                                            class="form-control form-control-sm text-end"
-                                            style="width: 90px;"
+                                            class="form-control form-control-sm text-end stock-qty-input"
                                             aria-label="Stock for {{ product.product_name }}"
                                         >
                                         <button type="submit" class="btn btn-sm btn-primary">Update</button>

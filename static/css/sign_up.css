@@ -116,3 +116,34 @@ body {
     color: var(--ecm-primary-hover);
     text-decoration: underline !important;
 }
+
+@media (max-width: 991.98px) {
+    .signup-brand-panel .h2 {
+        font-size: 1.5rem;
+    }
+
+    .brand-subtitle {
+        font-size: 0.88rem;
+        line-height: 1.5;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .signup-page {
+        min-height: 100dvh;
+    }
+
+    .signup-card {
+        border-radius: 1rem;
+    }
+
+    .signup-brand-panel .h2 {
+        font-size: 1.35rem;
+    }
+
+    .signup-card .form-control,
+    .signup-card .toggle-password,
+    .signup-btn {
+        min-height: 2.75rem;
+    }
+}

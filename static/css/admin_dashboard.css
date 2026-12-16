@@ -1,32 +1,185 @@
 :root {
-    --ecm-admin-bg: #f4f6fb;
-    --ecm-admin-surface: #ffffff;
-    --ecm-admin-border: #e2e8f0;
-    --ecm-admin-sidebar-bg: #0f172a;
-    --ecm-admin-sidebar-accent: #1e293b;
-    --ecm-admin-primary: #2563eb;
-    --ecm-admin-primary-dark: #1d4ed8;
-    --ecm-admin-text: #0f172a;
-    --ecm-admin-muted: #64748b;
+    color-scheme: dark;
+
+    /* Core "Deep Ocean" Dark Mode Palette (60 / 25 / 10 / 5) */
+    --color-deep-ocean: #07131F;
+    --color-ice: #E1ECF5;
+    --color-cyan: #22C3E6;
+    --color-harbour: #10212F;
+    --color-btn-text: #111111;
+
+    /* Soft Ice Hierarchy (WCAG AA on Deep Ocean & Harbour) */
+    --color-ice-secondary: #C5D7E6;
+    --color-ice-muted: #94AEC2;
+
+    /* Cyan Interactive & Translucent Accent Scale */
+    --color-cyan-hover: #3CD0F0;
+    --color-cyan-active: #1AB2D4;
+    --color-cyan-soft: rgba(34, 195, 230, 0.12);
+    --color-cyan-soft-hover: rgba(34, 195, 230, 0.20);
+    --color-cyan-border: rgba(34, 195, 230, 0.34);
+    --color-cyan-ring: rgba(34, 195, 230, 0.28);
+    --color-cyan-fill-start: rgba(34, 195, 230, 0.24);
+    --color-cyan-fill-end: rgba(34, 195, 230, 0.01);
+
+    /* Surface Elevation & Subtle Ice Borders (Depth via Surface Contrast, No Heavy Shadows) */
+    --color-surface-elevated: #162B3D;
+    --color-surface-hover: rgba(225, 236, 245, 0.08);
+    --color-surface-active: rgba(225, 236, 245, 0.12);
+    --color-table-header: #142839;
+    --color-table-row-hover: rgba(34, 195, 230, 0.08);
+    --color-border: rgba(225, 236, 245, 0.10);
+    --color-border-strong: rgba(225, 236, 245, 0.22);
+    --color-border-subtle: rgba(225, 236, 245, 0.07);
+    --color-chart-grid: rgba(225, 236, 245, 0.09);
+
+    /* Sidebar Tokens */
+    --color-sidebar-border: var(--color-border);
+    --color-sidebar-text: var(--color-ice-secondary);
+    --color-sidebar-muted: var(--color-ice-muted);
+    --color-sidebar-hover: var(--color-surface-hover);
+    --color-sidebar-logout: var(--color-danger-text);
+    --color-sidebar-logout-hover: #FECACA;
+    --color-sidebar-logout-bg: var(--color-danger-bg);
+
+    /* Semantic Status, Alert & Soft Action Tokens (Non-Vibrating Dark-Friendly) */
+    --color-success-solid: #34D399;
+    --color-success-bg: rgba(52, 211, 153, 0.14);
+    --color-success-text: #6EE7B7;
+    --color-success-border: rgba(52, 211, 153, 0.30);
+    --color-success-hover: rgba(52, 211, 153, 0.22);
+
+    --color-warning-solid: #FBBF24;
+    --color-warning-bg: rgba(251, 191, 36, 0.14);
+    --color-warning-text: #FCD34D;
+    --color-warning-border: rgba(251, 191, 36, 0.30);
+    --color-warning-hover: rgba(251, 191, 36, 0.22);
+
+    --color-danger-solid: #F87171;
+    --color-danger-bg: rgba(248, 113, 113, 0.14);
+    --color-danger-text: #FCA5A5;
+    --color-danger-border: rgba(248, 113, 113, 0.30);
+    --color-danger-hover: rgba(248, 113, 113, 0.22);
+    --color-danger-overlay: rgba(127, 29, 29, 0.72);
+
+    --color-info-solid: #60A5FA;
+    --color-info-bg: rgba(96, 165, 250, 0.14);
+    --color-info-text: #93C5FD;
+    --color-info-border: rgba(96, 165, 250, 0.30);
+
+    --color-shipped-solid: #818CF8;
+    --color-shipped-bg: rgba(129, 140, 248, 0.15);
+    --color-shipped-text: #A5B4FC;
+    --color-shipped-border: rgba(129, 140, 248, 0.30);
+
+    --color-neutral-bg: rgba(225, 236, 245, 0.08);
+    --color-neutral-text: var(--color-ice-secondary);
+    --color-neutral-hover: rgba(225, 236, 245, 0.14);
+
+    /* Radii & Layout */
+    --radius-card: 0.85rem;
+    --radius-control: 0.5rem;
     --ecm-sidebar-width: 260px;
+
+    /* Legacy Token Aliases (reuse core tokens, zero duplicates) */
+    --ecm-admin-bg: var(--color-deep-ocean);
+    --ecm-admin-surface: var(--color-harbour);
+    --ecm-admin-border: var(--color-border);
+    --ecm-admin-sidebar-bg: var(--color-deep-ocean);
+    --ecm-admin-sidebar-accent: var(--color-harbour);
+    --ecm-admin-primary: var(--color-cyan);
+    --ecm-admin-primary-dark: var(--color-cyan-active);
+    --ecm-admin-text: var(--color-ice);
+    --ecm-admin-muted: var(--color-ice-muted);
+
+    /* Bootstrap 5.3 Variable Alignment */
+    --bs-primary: var(--color-cyan);
+    --bs-primary-rgb: 34, 195, 230;
+    --bs-link-color: var(--color-cyan);
+    --bs-link-color-rgb: 34, 195, 230;
+    --bs-link-hover-color: var(--color-cyan-hover);
+    --bs-link-hover-color-rgb: 60, 208, 240;
+    --bs-body-bg: var(--color-deep-ocean);
+    --bs-body-bg-rgb: 7, 19, 31;
+    --bs-body-color: var(--color-ice);
+    --bs-body-color-rgb: 225, 236, 245;
+    --bs-emphasis-color: var(--color-ice);
+    --bs-emphasis-color-rgb: 225, 236, 245;
+    --bs-heading-color: var(--color-ice);
+    --bs-secondary-color: var(--color-ice-muted);
+    --bs-secondary-color-rgb: 148, 174, 194;
+    --bs-tertiary-color: var(--color-ice-muted);
+    --bs-secondary-bg: var(--color-harbour);
+    --bs-secondary-bg-rgb: 16, 33, 47;
+    --bs-tertiary-bg: var(--color-surface-elevated);
+    --bs-tertiary-bg-rgb: 22, 43, 61;
+    --bs-border-color: var(--color-border);
+    --bs-border-color-translucent: var(--color-border);
+    --bs-focus-ring-color: var(--color-cyan-ring);
+    --bs-card-bg: var(--color-harbour);
+    --bs-card-color: var(--color-ice);
+    --bs-card-border-color: var(--color-border);
+    --bs-card-cap-bg: var(--color-harbour);
+    --bs-table-bg: var(--color-harbour);
+    --bs-table-color: var(--color-ice);
+    --bs-table-border-color: var(--color-border-subtle);
+    --bs-table-hover-bg: var(--color-table-row-hover);
+    --bs-table-hover-color: var(--color-ice);
+    --bs-dropdown-bg: var(--color-harbour);
+    --bs-dropdown-color: var(--color-ice);
+    --bs-dropdown-border-color: var(--color-border-strong);
+    --bs-dropdown-link-color: var(--color-ice);
+    --bs-dropdown-link-hover-color: var(--color-ice);
+    --bs-dropdown-link-hover-bg: var(--color-surface-hover);
+    --bs-dropdown-link-active-color: var(--color-btn-text);
+    --bs-dropdown-link-active-bg: var(--color-cyan);
+    --bs-dropdown-divider-bg: var(--color-border);
+    --bs-modal-bg: var(--color-harbour);
+    --bs-modal-color: var(--color-ice);
+    --bs-modal-border-color: var(--color-border-strong);
+    --bs-modal-header-border-color: var(--color-border);
+    --bs-modal-footer-border-color: var(--color-border);
+    --bs-offcanvas-bg: var(--color-deep-ocean);
+    --bs-offcanvas-color: var(--color-ice);
+    --bs-list-group-bg: var(--color-harbour);
+    --bs-list-group-color: var(--color-ice);
+    /* Dark-mode SVG Control Icons (Ice & Btn Text tokens) */
+    --icon-select-chevron: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23E1ECF5' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+    --icon-checkbox-check: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%23111111' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m6 10 3 3 6-6'/%3e%3c/svg%3e");
+    --icon-radio-dot: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='2' fill='%23111111'/%3e%3c/svg%3e");
+    --icon-close: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23E1ECF5'%3e%3cpath d='M.293.293a1 1 0 0 1 1.414 0L8 6.586 14.293.293a1 1 0 1 1 1.414 1.414L9.414 8l6.293 6.293a1 1 0 0 1-1.414 1.414L8 9.414l-6.293 6.293a1 1 0 0 1-1.414-1.414L6.586 8 .293 1.707a1 1 0 0 1 0-1.414'/%3e%3c/svg%3e");
 }
 
+html,
 body {
-    background-color: var(--ecm-admin-bg);
-    color: var(--ecm-admin-text);
+    background-color: var(--color-deep-ocean);
+    color: var(--color-ice);
+    -webkit-font-smoothing: antialiased;
 }
 
 .admin-wrapper {
     min-height: 100vh;
+    background-color: var(--color-deep-ocean);
+    color: var(--color-ice);
 }
 
-/* Sidebar */
+/* ===========================
+   Sidebar Navigation
+   =========================== */
 .admin-sidebar {
     width: var(--ecm-sidebar-width);
-    background: linear-gradient(180deg, #0f172a 0%, #111c3a 100%);
-    color: #e2e8f0;
+    background-color: var(--color-deep-ocean);
+    color: var(--color-ice);
     flex-shrink: 0;
-    border-right: 1px solid rgba(255, 255, 255, 0.08);
+    border-right: 1px solid var(--color-sidebar-border);
+    overflow-y: auto;
+    --bs-offcanvas-width: min(var(--ecm-sidebar-width), 85vw);
+    --bs-offcanvas-bg: var(--color-deep-ocean);
+    --bs-offcanvas-color: var(--color-ice);
+}
+
+.sidebar-close-btn {
+    padding: 0.65rem;
 }
 
 @media (min-width: 992px) {
@@ -40,16 +193,28 @@ body {
 
 .sidebar-brand {
     padding: 1.25rem 1.25rem 1rem;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    border-bottom: 1px solid var(--color-sidebar-border);
+}
+
+.sidebar-brand-link {
+    color: var(--color-ice);
+}
+
+.sidebar-brand-link:hover {
+    color: var(--color-ice);
 }
 
 .sidebar-brand-icon {
     width: 2.35rem;
     height: 2.35rem;
-    background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
-    color: #ffffff;
+    background-color: var(--color-cyan);
+    color: var(--color-btn-text);
     font-size: 1.1rem;
-    box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35);
+}
+
+.sidebar-brand-sub {
+    color: var(--color-sidebar-muted);
+    font-size: 0.72rem;
 }
 
 .sidebar-section-label {
@@ -57,7 +222,7 @@ body {
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: rgba(148, 163, 184, 0.72);
+    color: var(--color-sidebar-muted);
     padding: 0.85rem 1.25rem 0.35rem;
 }
 
@@ -70,12 +235,12 @@ body {
     align-items: center;
     gap: 0.75rem;
     padding: 0.65rem 0.9rem;
-    border-radius: 0.65rem;
-    color: rgba(226, 232, 240, 0.8);
+    border-radius: 0.6rem;
+    color: var(--color-sidebar-text);
     text-decoration: none;
     font-size: 0.92rem;
     font-weight: 500;
-    transition: background-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
+    transition: background-color 0.16s ease, color 0.16s ease;
     border: 0;
     background: transparent;
     width: 100%;
@@ -86,128 +251,495 @@ body {
     font-size: 1.05rem;
     width: 1.25rem;
     text-align: center;
-    opacity: 0.88;
+    opacity: 0.85;
+    transition: opacity 0.16s ease;
 }
 
 .sidebar-link:hover {
-    background-color: rgba(255, 255, 255, 0.09);
-    color: #ffffff;
+    background-color: var(--color-sidebar-hover);
+    color: var(--color-ice);
+}
+
+.sidebar-link:hover i {
+    opacity: 1;
+}
+
+.sidebar-link:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--color-cyan);
 }
 
 .sidebar-link.active {
-    background: linear-gradient(90deg, rgba(37, 99, 235, 0.95) 0%, rgba(29, 78, 216, 0.95) 100%);
-    color: #ffffff;
-    box-shadow: 0 6px 16px rgba(37, 99, 235, 0.28);
+    background-color: var(--color-cyan);
+    color: var(--color-btn-text);
+    font-weight: 600;
+}
+
+.sidebar-link.active:hover {
+    background-color: var(--color-cyan-hover);
+    color: var(--color-btn-text);
 }
 
 .sidebar-link.active i {
     opacity: 1;
+    color: var(--color-btn-text);
+}
+
+.sidebar-footer {
+    border-top: 1px solid var(--color-sidebar-border);
 }
 
 .sidebar-logout-btn {
-    color: #fca5a5;
+    color: var(--color-sidebar-logout);
 }
 
 .sidebar-logout-btn:hover {
-    background-color: rgba(239, 68, 68, 0.16);
-    color: #fecaca;
+    background-color: var(--color-sidebar-logout-bg);
+    color: var(--color-sidebar-logout-hover);
 }
 
-/* Main Column */
+/* ===========================
+   Main Column, Typography & Topbar
+   =========================== */
 .admin-main {
     min-width: 0;
+    background-color: var(--color-deep-ocean);
+    color: var(--color-ice);
+}
+
+.admin-main h1,
+.admin-main h2,
+.admin-main h3,
+.admin-main h4,
+.admin-main h5,
+.admin-main h6,
+.modal h1,
+.modal h2,
+.modal h3,
+.modal h4,
+.modal h5,
+.modal h6 {
+    color: var(--color-ice);
+}
+
+.admin-wrapper .text-secondary,
+.admin-wrapper .text-muted,
+.modal .text-secondary,
+.modal .text-muted {
+    color: var(--color-ice-muted) !important;
+}
+
+.admin-wrapper .text-dark,
+.admin-wrapper .text-body,
+.admin-wrapper .text-white,
+.admin-wrapper .text-ice,
+.modal .text-dark,
+.modal .text-body,
+.modal .text-white,
+.modal .text-ice {
+    color: var(--color-ice) !important;
+}
+
+.admin-wrapper .text-primary,
+.modal .text-primary {
+    color: var(--color-cyan) !important;
+}
+
+.admin-wrapper .text-success,
+.modal .text-success {
+    color: var(--color-success-text) !important;
+}
+
+.admin-wrapper .text-warning,
+.modal .text-warning {
+    color: var(--color-warning-text) !important;
+}
+
+.admin-wrapper .text-danger,
+.modal .text-danger {
+    color: var(--color-danger-text) !important;
+}
+
+.admin-wrapper .text-info,
+.modal .text-info {
+    color: var(--color-info-text) !important;
+}
+
+/* Defensive Bootstrap surface overrides (zero white boxes) */
+.admin-wrapper .bg-white,
+.admin-wrapper .bg-light,
+.modal .bg-white,
+.modal .bg-light {
+    background-color: var(--color-harbour) !important;
+    color: var(--color-ice) !important;
+}
+
+.admin-wrapper .card,
+.modal .card {
+    background-color: var(--color-harbour);
+    color: var(--color-ice);
+    border-color: var(--color-border);
+}
+
+.admin-wrapper .border-top,
+.admin-wrapper .border-bottom,
+.admin-wrapper .border,
+.modal .border-top,
+.modal .border-bottom,
+.modal .border {
+    border-color: var(--color-border) !important;
 }
 
 .admin-topbar {
-    background-color: var(--ecm-admin-surface);
-    border-bottom: 1px solid var(--ecm-admin-border);
+    background-color: var(--color-harbour);
+    border-bottom: 1px solid var(--color-border);
     position: sticky;
     top: 0;
     z-index: 1010;
 }
 
+.admin-menu-toggle {
+    min-width: 2.4rem;
+    min-height: 2.4rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
 .admin-user-chip {
-    background-color: #f8fafc;
-    border: 1px solid var(--ecm-admin-border);
+    background-color: var(--color-cyan-soft);
+    color: var(--color-ice);
+    border: 1px solid var(--color-cyan-border);
     border-radius: 999px;
     padding: 0.35rem 0.85rem;
     font-size: 0.85rem;
+    max-width: 180px;
 }
 
-/* Cards & Panels */
+.admin-user-name {
+    max-width: 120px;
+}
+
+.admin-user-chip i {
+    color: var(--color-cyan);
+    flex-shrink: 0;
+}
+
+/* ===========================
+   Cards, Panels & KPI Stats
+   =========================== */
 .kpi-card,
 .admin-panel {
-    background-color: var(--ecm-admin-surface);
-    border: 1px solid var(--ecm-admin-border);
-    border-radius: 1rem;
-    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.04);
+    background-color: var(--color-harbour);
+    color: var(--color-ice);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    box-shadow: none;
 }
 
 .kpi-card {
-    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    transition: transform 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
 }
 
 .kpi-card:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 12px 26px rgba(15, 23, 42, 0.08);
-    border-color: #cbd5e1;
+    transform: translateY(-1px);
+    background-color: var(--color-surface-elevated);
+    border-color: var(--color-cyan-border);
 }
 
 .kpi-icon {
     width: 3rem;
     height: 3rem;
-    border-radius: 0.85rem;
+    border-radius: 0.75rem;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 1.3rem;
+    font-size: 1.25rem;
     flex-shrink: 0;
 }
 
-.kpi-icon-revenue {
-    background-color: rgba(22, 163, 74, 0.12);
-    color: #16a34a;
-}
-
-.kpi-icon-orders {
-    background-color: rgba(37, 99, 235, 0.12);
-    color: #2563eb;
-}
-
-.kpi-icon-customers {
-    background-color: rgba(14, 165, 233, 0.12);
-    color: #0284c7;
-}
-
+.kpi-icon-revenue,
+.kpi-icon-orders,
+.kpi-icon-customers,
 .kpi-icon-products {
-    background-color: rgba(79, 70, 229, 0.12);
-    color: #4f46e5;
+    background-color: var(--color-cyan-soft);
+    color: var(--color-cyan);
+    border: 1px solid var(--color-cyan-border);
 }
 
 .kpi-icon-pending {
-    background-color: rgba(245, 158, 11, 0.14);
-    color: #d97706;
+    background-color: var(--color-warning-bg);
+    color: var(--color-warning-text);
+    border: 1px solid var(--color-warning-border);
 }
 
 .kpi-icon-lowstock {
-    background-color: rgba(239, 68, 68, 0.12);
-    color: #dc2626;
+    background-color: var(--color-danger-bg);
+    color: var(--color-danger-text);
+    border: 1px solid var(--color-danger-border);
 }
 
 .kpi-value {
     font-size: 1.65rem;
     font-weight: 700;
     line-height: 1.2;
-    color: var(--ecm-admin-text);
+    color: var(--color-ice);
+    overflow-wrap: anywhere;
 }
 
 .admin-panel .card-header {
-    background-color: transparent;
-    border-bottom: 1px solid var(--ecm-admin-border);
+    background-color: var(--color-harbour);
+    color: var(--color-ice);
+    border-bottom: 1px solid var(--color-border);
     padding: 1rem 1.25rem;
+    border-top-left-radius: var(--radius-card);
+    border-top-right-radius: var(--radius-card);
 }
 
-/* Charts */
+.admin-panel .card-footer {
+    background-color: var(--color-harbour);
+    color: var(--color-ice);
+    border-top: 1px solid var(--color-border);
+}
+
+.admin-subtle-section {
+    background-color: var(--color-surface-elevated);
+    border: 1px solid var(--color-border);
+    border-radius: 0.75rem;
+}
+
+/* ===========================
+   Buttons & Table Actions
+   =========================== */
+.admin-wrapper .btn,
+.modal .btn {
+    border-radius: var(--radius-control);
+    font-weight: 500;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.admin-wrapper .btn:focus-visible,
+.modal .btn:focus-visible {
+    box-shadow: 0 0 0 0.2rem var(--color-cyan-ring);
+}
+
+/* Primary Button: Cyan bg + dark button text (WCAG AAA) */
+.admin-wrapper .btn-primary,
+.modal .btn-primary {
+    --bs-btn-color: var(--color-btn-text);
+    --bs-btn-bg: var(--color-cyan);
+    --bs-btn-border-color: var(--color-cyan);
+    --bs-btn-hover-color: var(--color-btn-text);
+    --bs-btn-hover-bg: var(--color-cyan-hover);
+    --bs-btn-hover-border-color: var(--color-cyan-hover);
+    --bs-btn-active-color: var(--color-btn-text);
+    --bs-btn-active-bg: var(--color-cyan-active);
+    --bs-btn-active-border-color: var(--color-cyan-active);
+    --bs-btn-disabled-color: var(--color-btn-text);
+    --bs-btn-disabled-bg: var(--color-cyan);
+    --bs-btn-disabled-border-color: var(--color-cyan);
+    --bs-btn-focus-shadow-rgb: 34, 195, 230;
+    font-weight: 600;
+}
+
+/* Outline Primary Button: Harbour bg + Cyan text + soft Cyan border */
+.admin-wrapper .btn-outline-primary,
+.modal .btn-outline-primary {
+    --bs-btn-color: var(--color-cyan);
+    --bs-btn-bg: var(--color-harbour);
+    --bs-btn-border-color: var(--color-cyan-border);
+    --bs-btn-hover-color: var(--color-cyan-hover);
+    --bs-btn-hover-bg: var(--color-cyan-soft);
+    --bs-btn-hover-border-color: var(--color-cyan);
+    --bs-btn-active-color: var(--color-btn-text);
+    --bs-btn-active-bg: var(--color-cyan);
+    --bs-btn-active-border-color: var(--color-cyan);
+    --bs-btn-focus-shadow-rgb: 34, 195, 230;
+}
+
+/* Secondary Outline Button: Harbour bg + Ice text + subtle Ice border */
+.admin-wrapper .btn-outline-secondary,
+.modal .btn-outline-secondary {
+    --bs-btn-color: var(--color-ice-secondary);
+    --bs-btn-bg: var(--color-harbour);
+    --bs-btn-border-color: var(--color-border-strong);
+    --bs-btn-hover-color: var(--color-ice);
+    --bs-btn-hover-bg: var(--color-surface-elevated);
+    --bs-btn-hover-border-color: var(--color-cyan-border);
+    --bs-btn-active-color: var(--color-ice);
+    --bs-btn-active-bg: var(--color-surface-active);
+    --bs-btn-active-border-color: var(--color-cyan-border);
+    --bs-btn-focus-shadow-rgb: 34, 195, 230;
+}
+
+.admin-wrapper .btn-secondary,
+.modal .btn-secondary {
+    --bs-btn-color: var(--color-ice);
+    --bs-btn-bg: var(--color-surface-elevated);
+    --bs-btn-border-color: var(--color-border-strong);
+    --bs-btn-hover-color: var(--color-ice);
+    --bs-btn-hover-bg: var(--color-neutral-hover);
+    --bs-btn-hover-border-color: var(--color-cyan-border);
+    --bs-btn-active-color: var(--color-ice);
+    --bs-btn-active-bg: var(--color-surface-active);
+    --bs-btn-active-border-color: var(--color-cyan-border);
+}
+
+/* Semantic Soft-Tinted Outline Buttons (also keeps JS class toggles cohesive) */
+.admin-wrapper .btn-outline-danger,
+.modal .btn-outline-danger {
+    --bs-btn-color: var(--color-danger-text);
+    --bs-btn-bg: var(--color-danger-bg);
+    --bs-btn-border-color: var(--color-danger-border);
+    --bs-btn-hover-color: var(--color-danger-text);
+    --bs-btn-hover-bg: var(--color-danger-hover);
+    --bs-btn-hover-border-color: var(--color-danger-solid);
+    --bs-btn-active-color: var(--color-btn-text);
+    --bs-btn-active-bg: var(--color-danger-solid);
+    --bs-btn-active-border-color: var(--color-danger-solid);
+}
+
+.admin-wrapper .btn-outline-warning,
+.modal .btn-outline-warning {
+    --bs-btn-color: var(--color-warning-text);
+    --bs-btn-bg: var(--color-warning-bg);
+    --bs-btn-border-color: var(--color-warning-border);
+    --bs-btn-hover-color: var(--color-warning-text);
+    --bs-btn-hover-bg: var(--color-warning-hover);
+    --bs-btn-hover-border-color: var(--color-warning-solid);
+    --bs-btn-active-color: var(--color-btn-text);
+    --bs-btn-active-bg: var(--color-warning-solid);
+    --bs-btn-active-border-color: var(--color-warning-solid);
+}
+
+.admin-wrapper .btn-outline-success,
+.modal .btn-outline-success {
+    --bs-btn-color: var(--color-success-text);
+    --bs-btn-bg: var(--color-success-bg);
+    --bs-btn-border-color: var(--color-success-border);
+    --bs-btn-hover-color: var(--color-success-text);
+    --bs-btn-hover-bg: var(--color-success-hover);
+    --bs-btn-hover-border-color: var(--color-success-solid);
+    --bs-btn-active-color: var(--color-btn-text);
+    --bs-btn-active-bg: var(--color-success-solid);
+    --bs-btn-active-border-color: var(--color-success-solid);
+}
+
+/* Soft Tinted Table Action Buttons (Dark-Friendly, Non-Vibrating) */
+.btn-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    padding: 0.32rem 0.68rem;
+    font-size: 0.8rem;
+    font-weight: 500;
+    line-height: 1.3;
+    border-radius: var(--radius-control);
+    border: 1px solid transparent;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.btn-action-view {
+    background-color: var(--color-neutral-bg);
+    color: var(--color-ice);
+    border-color: var(--color-border);
+}
+
+.btn-action-view:hover,
+.btn-action-view:active {
+    background-color: var(--color-cyan-soft);
+    color: var(--color-cyan);
+    border-color: var(--color-cyan-border);
+}
+
+.btn-action-edit {
+    background-color: var(--color-cyan-soft);
+    color: var(--color-cyan);
+    border-color: var(--color-cyan-border);
+}
+
+.btn-action-edit:hover,
+.btn-action-edit:active {
+    background-color: var(--color-cyan-soft-hover);
+    color: var(--color-cyan-hover);
+    border-color: var(--color-cyan);
+}
+
+.btn-action-delete {
+    background-color: var(--color-danger-bg);
+    color: var(--color-danger-text);
+    border-color: var(--color-danger-border);
+}
+
+.btn-action-delete:hover,
+.btn-action-delete:active {
+    background-color: var(--color-danger-hover);
+    color: var(--color-danger-text);
+    border-color: var(--color-danger-solid);
+}
+
+.btn-action-warning {
+    background-color: var(--color-warning-bg);
+    color: var(--color-warning-text);
+    border-color: var(--color-warning-border);
+}
+
+.btn-action-warning:hover,
+.btn-action-warning:active {
+    background-color: var(--color-warning-hover);
+    color: var(--color-warning-text);
+    border-color: var(--color-warning-solid);
+}
+
+.btn-action-success {
+    background-color: var(--color-success-bg);
+    color: var(--color-success-text);
+    border-color: var(--color-success-border);
+}
+
+.btn-action-success:hover,
+.btn-action-success:active {
+    background-color: var(--color-success-hover);
+    color: var(--color-success-text);
+    border-color: var(--color-success-solid);
+}
+
+/* Inventory Filter Pills */
+.inventory-filter-group .btn-danger {
+    --bs-btn-bg: var(--color-danger-bg);
+    --bs-btn-border-color: var(--color-danger-solid);
+    --bs-btn-color: var(--color-danger-text);
+    --bs-btn-hover-bg: var(--color-danger-hover);
+    --bs-btn-hover-border-color: var(--color-danger-solid);
+    --bs-btn-hover-color: var(--color-danger-text);
+    font-weight: 600;
+}
+
+.inventory-filter-group .btn-warning {
+    --bs-btn-bg: var(--color-warning-bg);
+    --bs-btn-border-color: var(--color-warning-solid);
+    --bs-btn-color: var(--color-warning-text);
+    --bs-btn-hover-bg: var(--color-warning-hover);
+    --bs-btn-hover-border-color: var(--color-warning-solid);
+    --bs-btn-hover-color: var(--color-warning-text);
+    font-weight: 600;
+}
+
+.inventory-filter-group .btn-success {
+    --bs-btn-bg: var(--color-success-bg);
+    --bs-btn-border-color: var(--color-success-solid);
+    --bs-btn-color: var(--color-success-text);
+    --bs-btn-hover-bg: var(--color-success-hover);
+    --bs-btn-hover-border-color: var(--color-success-solid);
+    --bs-btn-hover-color: var(--color-success-text);
+    font-weight: 600;
+}
+
+/* ===========================
+   Charts & Timeframe Pills
+   =========================== */
 .chart-canvas-wrap {
     position: relative;
     height: 300px;
@@ -224,78 +756,605 @@ body {
     font-size: 0.8rem;
     font-weight: 600;
     padding: 0.32rem 0.72rem;
-    border-radius: 0.5rem;
 }
 
-/* Tables */
+.timeframe-pills .btn:first-child {
+    border-top-left-radius: var(--radius-control);
+    border-bottom-left-radius: var(--radius-control);
+}
+
+.timeframe-pills .btn:last-child {
+    border-top-right-radius: var(--radius-control);
+    border-bottom-right-radius: var(--radius-control);
+}
+
+.hover-bg {
+    transition: background-color 0.15s ease;
+}
+
+.hover-bg:hover {
+    background-color: var(--color-surface-hover);
+}
+
+/* ===========================
+   Tables
+   =========================== */
+.admin-table {
+    --bs-table-bg: var(--color-harbour);
+    --bs-table-color: var(--color-ice);
+    --bs-table-border-color: var(--color-border-subtle);
+    --bs-table-hover-bg: var(--color-table-row-hover);
+    --bs-table-hover-color: var(--color-ice);
+    --bs-table-accent-bg: transparent;
+    background-color: var(--color-harbour);
+    color: var(--color-ice);
+}
+
 .admin-table thead th {
-    font-size: 0.75rem;
+    font-size: 0.74rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.04em;
-    color: var(--ecm-admin-muted);
-    background-color: #f8fafc;
-    border-bottom: 1px solid var(--ecm-admin-border);
-    padding-top: 0.8rem;
-    padding-bottom: 0.8rem;
+    color: var(--color-ice);
+    background-color: var(--color-table-header);
+    border-bottom: 1px solid var(--color-border);
+    padding: 0.85rem 0.75rem;
     white-space: nowrap;
 }
 
 .admin-table tbody td {
     vertical-align: middle;
-    border-bottom-color: #f1f5f9;
+    padding: 0.85rem 0.75rem;
+    color: var(--color-ice);
+    background-color: var(--color-harbour);
+    border-bottom: 1px solid var(--color-border-subtle);
+    transition: background-color 0.14s ease;
 }
 
-/* Status Badges */
-.status-badge {
+.admin-table tbody tr:last-child td {
+    border-bottom-color: transparent;
+}
+
+.admin-table.table-hover > tbody > tr:hover > * {
+    --bs-table-bg-state: var(--color-table-row-hover);
+    background-color: var(--color-table-row-hover);
+    color: var(--color-ice);
+}
+
+.admin-table tfoot td {
+    background-color: var(--color-table-header);
+    color: var(--color-ice);
+    border-top: 1px solid var(--color-border);
+    padding: 0.9rem 0.75rem;
+}
+
+.admin-table a:not(.btn) {
+    color: var(--color-ice);
+    transition: color 0.14s ease;
+}
+
+.admin-table a:not(.btn):hover {
+    color: var(--color-cyan);
+}
+
+.admin-table a.link-indigo,
+.admin-table a.link-cyan {
+    color: var(--color-cyan);
+}
+
+.admin-table a.link-indigo:hover,
+.admin-table a.link-cyan:hover {
+    color: var(--color-cyan-hover);
+    text-decoration: underline !important;
+}
+
+/* ===========================
+   Forms & Inputs
+   =========================== */
+.admin-wrapper .form-label,
+.modal .form-label {
+    color: var(--color-ice);
+    font-size: 0.875rem;
+    margin-bottom: 0.4rem;
+}
+
+.admin-wrapper .form-text,
+.modal .form-text {
+    color: var(--color-ice-muted);
+}
+
+.admin-wrapper .form-control,
+.admin-wrapper .form-select,
+.modal .form-control,
+.modal .form-select {
+    background-color: var(--color-deep-ocean);
+    color: var(--color-ice);
+    border-color: var(--color-border-strong);
+    border-radius: var(--radius-control);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.admin-wrapper .form-select,
+.modal .form-select {
+    --bs-form-select-bg-img: var(--icon-select-chevron);
+}
+
+.admin-wrapper .form-select option,
+.modal .form-select option {
+    background-color: var(--color-harbour);
+    color: var(--color-ice);
+}
+
+.admin-wrapper .form-control::placeholder,
+.modal .form-control::placeholder {
+    color: var(--color-ice-muted);
+    opacity: 1;
+}
+
+.admin-wrapper .form-control:focus,
+.admin-wrapper .form-select:focus,
+.modal .form-control:focus,
+.modal .form-select:focus {
+    border-color: var(--color-cyan);
+    box-shadow: 0 0 0 0.2rem var(--color-cyan-ring);
+    background-color: var(--color-deep-ocean);
+    color: var(--color-ice);
+}
+
+.admin-wrapper .form-control:disabled,
+.admin-wrapper .form-select:disabled,
+.modal .form-control:disabled,
+.modal .form-select:disabled {
+    background-color: var(--color-harbour);
+    color: var(--color-ice-muted);
+    border-color: var(--color-border);
+}
+
+.admin-wrapper .form-control:-webkit-autofill,
+.admin-wrapper .form-control:-webkit-autofill:hover,
+.admin-wrapper .form-control:-webkit-autofill:focus,
+.modal .form-control:-webkit-autofill,
+.modal .form-control:-webkit-autofill:hover,
+.modal .form-control:-webkit-autofill:focus {
+    -webkit-text-fill-color: var(--color-ice);
+    -webkit-box-shadow: 0 0 0 1000px var(--color-deep-ocean) inset;
+    caret-color: var(--color-ice);
+}
+
+.admin-wrapper .input-group-text,
+.modal .input-group-text {
+    background-color: var(--color-surface-elevated);
+    border-color: var(--color-border-strong);
+    color: var(--color-cyan);
+    border-top-left-radius: var(--radius-control);
+    border-bottom-left-radius: var(--radius-control);
+}
+
+.admin-wrapper .form-check-input,
+.modal .form-check-input {
+    background-color: var(--color-deep-ocean);
+    border-color: var(--color-border-strong);
+    cursor: pointer;
+}
+
+.admin-wrapper .form-check-input:checked,
+.modal .form-check-input:checked {
+    background-color: var(--color-cyan);
+    border-color: var(--color-cyan);
+}
+
+.admin-wrapper .form-check-input:checked[type="checkbox"],
+.modal .form-check-input:checked[type="checkbox"] {
+    --bs-form-check-bg-image: var(--icon-checkbox-check);
+}
+
+.admin-wrapper .form-check-input:checked[type="radio"],
+.modal .form-check-input:checked[type="radio"] {
+    --bs-form-check-bg-image: var(--icon-radio-dot);
+}
+
+.admin-wrapper .form-check-input:focus,
+.modal .form-check-input:focus {
+    border-color: var(--color-cyan);
+    box-shadow: 0 0 0 0.2rem var(--color-cyan-ring);
+}
+
+.admin-wrapper .form-check-label,
+.modal .form-check-label {
+    color: var(--color-ice);
+    cursor: pointer;
+}
+
+.admin-wrapper input[type="file"].form-control::file-selector-button,
+.modal input[type="file"].form-control::file-selector-button {
+    background-color: var(--color-cyan-soft);
+    color: var(--color-cyan);
+    border: 0;
+    border-right: 1px solid var(--color-cyan-border);
+    font-weight: 500;
+    transition: background-color 0.15s ease;
+}
+
+.admin-wrapper input[type="file"].form-control:hover::file-selector-button,
+.modal input[type="file"].form-control:hover::file-selector-button {
+    background-color: var(--color-cyan-soft-hover);
+}
+
+/* ===========================
+   Modals, Dropdowns & Close Icons
+   =========================== */
+.modal-backdrop,
+.offcanvas-backdrop {
+    --bs-backdrop-bg: var(--color-deep-ocean);
+    --bs-backdrop-opacity: 0.72;
+}
+
+.modal-content {
+    background-color: var(--color-harbour);
+    color: var(--color-ice);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-card);
+    box-shadow: none;
+}
+
+.modal-header {
+    border-bottom: 1px solid var(--color-border);
+    background-color: var(--color-harbour);
+    color: var(--color-ice);
+}
+
+.modal-body {
+    background-color: var(--color-harbour);
+    color: var(--color-ice);
+}
+
+.modal-footer {
+    border-top: 1px solid var(--color-border);
+    background-color: var(--color-harbour);
+}
+
+.dropdown-menu {
+    background-color: var(--color-harbour);
+    color: var(--color-ice);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-control);
+    box-shadow: none;
+}
+
+.dropdown-item {
+    color: var(--color-ice);
+}
+
+.dropdown-item:hover,
+.dropdown-item:focus {
+    background-color: var(--color-surface-hover);
+    color: var(--color-ice);
+}
+
+.dropdown-item.active,
+.dropdown-item:active {
+    background-color: var(--color-cyan);
+    color: var(--color-btn-text);
+}
+
+.dropdown-divider {
+    border-top-color: var(--color-border);
+}
+
+.dropdown-header {
+    color: var(--color-ice-muted);
+}
+
+/* Light Ice Close Icons (no pure white, no black) */
+.btn-close {
+    --bs-btn-close-color: var(--color-ice);
+    --bs-btn-close-bg: var(--icon-close);
+    --bs-btn-close-opacity: 0.72;
+    --bs-btn-close-hover-opacity: 1;
+    --bs-btn-close-focus-shadow: 0 0 0 0.2rem var(--color-cyan-ring);
+    --bs-btn-close-white-filter: none;
+    filter: none;
+}
+
+/* ===========================
+   Alerts & Badges
+   =========================== */
+.admin-main .alert,
+.modal .alert {
+    border-radius: var(--radius-control);
+    font-weight: 500;
+}
+
+.admin-main .alert-success,
+.modal .alert-success {
+    background-color: var(--color-success-bg);
+    border-color: var(--color-success-border);
+    color: var(--color-success-text);
+}
+
+.admin-main .alert-warning,
+.modal .alert-warning {
+    background-color: var(--color-warning-bg);
+    border-color: var(--color-warning-border);
+    color: var(--color-warning-text);
+}
+
+.admin-main .alert-danger,
+.modal .alert-danger {
+    background-color: var(--color-danger-bg);
+    border-color: var(--color-danger-border);
+    color: var(--color-danger-text);
+}
+
+.admin-main .alert-info,
+.modal .alert-info {
+    background-color: var(--color-info-bg);
+    border-color: var(--color-info-border);
+    color: var(--color-info-text);
+}
+
+/* Bootstrap text-bg-* Badge Overrides (used dynamically by image uploader counter) */
+.admin-wrapper .badge.text-bg-success,
+.modal .badge.text-bg-success {
+    background-color: var(--color-success-bg) !important;
+    color: var(--color-success-text) !important;
+    border: 1px solid var(--color-success-border);
+}
+
+.admin-wrapper .badge.text-bg-danger,
+.modal .badge.text-bg-danger {
+    background-color: var(--color-danger-bg) !important;
+    color: var(--color-danger-text) !important;
+    border: 1px solid var(--color-danger-border);
+}
+
+.admin-wrapper .badge.text-bg-warning,
+.modal .badge.text-bg-warning {
+    background-color: var(--color-warning-bg) !important;
+    color: var(--color-warning-text) !important;
+    border: 1px solid var(--color-warning-border);
+}
+
+.admin-wrapper .badge.text-bg-info,
+.modal .badge.text-bg-info {
+    background-color: var(--color-info-bg) !important;
+    color: var(--color-info-text) !important;
+    border: 1px solid var(--color-info-border);
+}
+
+.admin-wrapper .badge.text-bg-primary,
+.modal .badge.text-bg-primary {
+    background-color: var(--color-cyan) !important;
+    color: var(--color-btn-text) !important;
+}
+
+/* Soft Translucent Cyan Badges */
+.badge-soft-indigo,
+.badge-soft-cyan {
+    background-color: var(--color-cyan-soft);
+    color: var(--color-cyan);
+    border: 1px solid var(--color-cyan-border);
     font-weight: 600;
     font-size: 0.76rem;
-    padding: 0.35rem 0.65rem;
+    padding: 0.34rem 0.65rem;
     border-radius: 999px;
     display: inline-block;
+    white-space: nowrap;
+}
+
+/* Semantic Status Badges */
+.status-badge {
+    font-weight: 600;
+    font-size: 0.75rem;
+    padding: 0.32rem 0.65rem;
+    border-radius: 999px;
+    display: inline-block;
+    line-height: 1.2;
+    border: 1px solid transparent;
+    white-space: nowrap;
 }
 
 .status-pending {
-    background-color: #fef3c7;
-    color: #92400e;
+    background-color: var(--color-warning-bg);
+    color: var(--color-warning-text);
+    border-color: var(--color-warning-border);
 }
 
 .status-confirmed {
-    background-color: #e0f2fe;
-    color: #075985;
+    background-color: var(--color-info-bg);
+    color: var(--color-info-text);
+    border-color: var(--color-info-border);
 }
 
 .status-processing {
-    background-color: #dbeafe;
-    color: #1e40af;
+    background-color: var(--color-cyan-soft);
+    color: var(--color-cyan);
+    border-color: var(--color-cyan-border);
 }
 
 .status-shipped {
-    background-color: #e0e7ff;
-    color: #3730a3;
+    background-color: var(--color-shipped-bg);
+    color: var(--color-shipped-text);
+    border-color: var(--color-shipped-border);
 }
 
 .status-delivered,
 .status-success {
-    background-color: #dcfce7;
-    color: #166534;
+    background-color: var(--color-success-bg);
+    color: var(--color-success-text);
+    border-color: var(--color-success-border);
 }
 
 .status-cancelled,
 .status-failed {
-    background-color: #fee2e2;
-    color: #991b1b;
+    background-color: var(--color-danger-bg);
+    color: var(--color-danger-text);
+    border-color: var(--color-danger-border);
 }
 
-.status-refunded {
-    background-color: #f1f5f9;
-    color: #334155;
+.status-refunded,
+.status-inactive {
+    background-color: var(--color-neutral-bg);
+    color: var(--color-neutral-text);
+    border-color: var(--color-border);
 }
 
+/* Chart Legend Dots */
 .legend-dot {
     width: 0.65rem;
     height: 0.65rem;
     border-radius: 50%;
     display: inline-block;
     flex-shrink: 0;
+}
+
+.status-dot-pending {
+    background-color: var(--color-warning-solid);
+}
+
+.status-dot-confirmed {
+    background-color: var(--color-info-solid);
+}
+
+.status-dot-processing {
+    background-color: var(--color-cyan);
+}
+
+.status-dot-shipped {
+    background-color: var(--color-shipped-solid);
+}
+
+.status-dot-delivered {
+    background-color: var(--color-success-solid);
+}
+
+.status-dot-cancelled {
+    background-color: var(--color-danger-solid);
+}
+
+/* List group refinement inside admin cards */
+.admin-panel .list-group-item {
+    background-color: var(--color-harbour);
+    border-color: var(--color-border-subtle);
+    color: var(--color-ice);
+}
+
+/* Table Inline Control Utilities */
+.stock-qty-input {
+    width: 5.25rem;
+    min-width: 4.5rem;
+}
+
+.payment-status-select {
+    width: auto;
+    min-width: 7.25rem;
+}
+
+.table-txn-code {
+    display: inline-block;
+    max-width: 11rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: middle;
+}
+
+.table-email-text {
+    max-width: 15rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Responsive Breakpoints */
+@media (max-width: 991.98px) {
+    .admin-sidebar.offcanvas-lg {
+        width: var(--bs-offcanvas-width);
+        max-width: 85vw;
+        height: 100dvh;
+        max-height: 100dvh;
+        overflow-y: auto;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .admin-table thead th,
+    .admin-table tbody td,
+    .admin-table tfoot td {
+        padding: 0.65rem 0.55rem;
+    }
+
+    .btn-action {
+        min-height: 2.25rem;
+        padding: 0.42rem 0.7rem;
+    }
+
+    .timeframe-pills .btn {
+        min-height: 2.25rem;
+        padding: 0.4rem 0.65rem;
+    }
+
+    .stock-qty-input {
+        width: 4.75rem;
+        min-height: 2.25rem;
+    }
+
+    .payment-status-select {
+        min-height: 2.25rem;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .kpi-value {
+        font-size: 1.35rem;
+    }
+
+    .kpi-icon {
+        width: 2.5rem;
+        height: 2.5rem;
+        font-size: 1.1rem;
+    }
+
+    .chart-canvas-wrap {
+        height: 230px;
+    }
+
+    .chart-doughnut-wrap {
+        height: 200px;
+    }
+
+    .admin-panel .card-header {
+        padding: 0.85rem 1rem;
+    }
+
+    .admin-user-chip {
+        padding: 0.42rem 0.6rem;
+    }
+
+    .timeframe-pills {
+        width: 100%;
+        display: flex;
+    }
+
+    .timeframe-pills .btn {
+        flex: 1 1 0;
+        padding: 0.4rem 0.35rem;
+    }
+
+    .inventory-filter-group {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35rem;
+        width: 100%;
+    }
+
+    .inventory-filter-group .btn {
+        flex: 1 1 auto;
+        border-radius: var(--radius-control) !important;
+        margin-left: 0 !important;
+        min-height: 2.25rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
 }

@@ -8,7 +8,7 @@
         <form method="get" class="row g-2 align-items-center">
             <div class="col-12 col-md-9">
                 <div class="input-group input-group-sm">
-                    <span class="input-group-text bg-light"><i class="bi bi-search"></i></span>
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
                     <input type="text" name="q" value="{{ search_query }}" class="form-control" placeholder="Search customers by username, email, or phone">
                 </div>
             </div>
@@ -22,9 +22,9 @@
 
 <!-- Customers Table -->
 <div class="card admin-panel">
-    <div class="card-header d-flex align-items-center justify-content-between">
+    <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
         <h2 class="h6 fw-bold mb-0">Registered Customers</h2>
-        <span class="badge text-bg-light border">{{ customers|length }} customer{{ customers|length|pluralize }}</span>
+        <span class="badge-soft-indigo">{{ customers|length }} customer{{ customers|length|pluralize }}</span>
     </div>
     <div class="card-body p-0">
         {% if customers %}
@@ -32,28 +32,28 @@
                 <table class="table table-hover admin-table mb-0">
                     <thead>
                         <tr>
-                            <th class="ps-4">Customer</th>
+                            <th class="ps-3 ps-md-4">Customer</th>
                             <th>Phone</th>
                             <th class="text-center">Orders</th>
                             <th>Total Spent</th>
                             <th>Joined</th>
                             <th>Status</th>
-                            <th class="pe-4 text-end">Action</th>
+                            <th class="pe-3 pe-md-4 text-end">Action</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for customer in customers %}
                             <tr>
-                                <td class="ps-4">
+                                <td class="ps-3 ps-md-4">
                                     <div class="fw-semibold">{{ customer.username }}</div>
-                                    <div class="text-secondary small">{{ customer.email }}</div>
+                                    <div class="text-secondary small table-email-text" title="{{ customer.email }}">{{ customer.email }}</div>
                                 </td>
-                                <td class="small">{{ customer.phone_number|default:"—" }}</td>
+                                <td class="small text-nowrap">{{ customer.phone_number|default:"—" }}</td>
                                 <td class="text-center">
-                                    <span class="badge text-bg-light border">{{ customer.order_count }}</span>
+                                    <span class="badge-soft-indigo">{{ customer.order_count }}</span>
                                 </td>
-                                <td class="fw-semibold">{{ customer.total_spent|default:0|inr }}</td>
-                                <td class="text-secondary small">{{ customer.date_joined|date:"M d, Y" }}</td>
+                                <td class="fw-semibold text-nowrap">{{ customer.total_spent|default:0|inr }}</td>
+                                <td class="text-secondary small text-nowrap">{{ customer.date_joined|date:"M d, Y" }}</td>
                                 <td>
                                     {% if customer.is_active %}
                                         <span class="status-badge status-delivered">Active</span>
@@ -61,13 +61,13 @@
                                         <span class="status-badge status-cancelled">Inactive</span>
                                     {% endif %}
                                 </td>
-                                <td class="pe-4 text-end">
+                                <td class="pe-3 pe-md-4 text-end">
                                     <form method="post" action="{% url 'admin_customer_toggle_active' customer.user_id %}" class="d-inline">
                                         {% csrf_token %}
                                         {% if customer.is_active %}
-                                            <button type="submit" class="btn btn-sm btn-outline-warning">Deactivate</button>
+                                            <button type="submit" class="btn btn-action btn-action-warning">Deactivate</button>
                                         {% else %}
-                                            <button type="submit" class="btn btn-sm btn-outline-success">Activate</button>
+                                            <button type="submit" class="btn btn-action btn-action-success">Activate</button>
                                         {% endif %}
                                     </form>
                                 </td>

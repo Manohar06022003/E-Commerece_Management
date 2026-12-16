@@ -3,12 +3,12 @@
 {% block admin_content %}
 <div class="row g-4">
     <!-- Add Category Form -->
-    <div class="col-12 col-lg-4">
+    <div class="col-12 col-xl-4">
         <div class="card admin-panel">
             <div class="card-header">
                 <h2 class="h6 fw-bold mb-0">Add Category</h2>
             </div>
-            <div class="card-body p-4">
+            <div class="card-body p-3 p-md-4">
                 <form method="post">
                     {% csrf_token %}
                     <div class="mb-3">
@@ -31,11 +31,11 @@
     </div>
 
     <!-- Category List -->
-    <div class="col-12 col-lg-8">
+    <div class="col-12 col-xl-8">
         <div class="card admin-panel">
-            <div class="card-header d-flex align-items-center justify-content-between">
+            <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
                 <h2 class="h6 fw-bold mb-0">All Categories</h2>
-                <span class="badge text-bg-light border">{{ categories|length }} total</span>
+                <span class="badge-soft-indigo">{{ categories|length }} total</span>
             </div>
             <div class="card-body p-0">
                 {% if categories %}
@@ -43,23 +43,23 @@
                         <table class="table table-hover admin-table mb-0">
                             <thead>
                                 <tr>
-                                    <th class="ps-4">Category</th>
+                                    <th class="ps-3 ps-md-4">Category</th>
                                     <th class="text-center">Products</th>
                                     <th>Status</th>
-                                    <th class="pe-4 text-end">Actions</th>
+                                    <th class="pe-3 pe-md-4 text-end">Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {% for category in categories %}
                                     <tr>
-                                        <td class="ps-4">
+                                        <td class="ps-3 ps-md-4">
                                             <div class="fw-semibold">{{ category.category_name }}</div>
                                             {% if category.category_description %}
                                                 <div class="text-secondary small">{{ category.category_description|truncatechars:65 }}</div>
                                             {% endif %}
                                         </td>
                                         <td class="text-center">
-                                            <span class="badge text-bg-light border">{{ category.product_count }}</span>
+                                            <span class="badge-soft-indigo">{{ category.product_count }}</span>
                                         </td>
                                         <td>
                                             {% if category.is_active %}
@@ -68,14 +68,14 @@
                                                 <span class="status-badge status-refunded">Inactive</span>
                                             {% endif %}
                                         </td>
-                                        <td class="pe-4 text-end">
+                                        <td class="pe-3 pe-md-4 text-end">
                                             <div class="d-inline-flex gap-1">
-                                                <a href="{% url 'admin_category_edit' category.category_id %}" class="btn btn-sm btn-outline-primary">
+                                                <a href="{% url 'admin_category_edit' category.category_id %}" class="btn btn-action btn-action-edit">
                                                     <i class="bi bi-pencil"></i> Edit
                                                 </a>
                                                 <form method="post" action="{% url 'admin_category_delete' category.category_id %}" class="d-inline" onsubmit="return confirm('Delete category {{ category.category_name|escapejs }}?');">
                                                     {% csrf_token %}
-                                                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                    <button type="submit" class="btn btn-action btn-action-delete">
                                                         <i class="bi bi-trash"></i> Delete
                                                     </button>
                                                 </form>

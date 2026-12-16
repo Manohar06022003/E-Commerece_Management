@@ -1,9 +1,13 @@
 from decimal import Decimal
+import io
 import json
+import tempfile
 
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase, override_settings
 from django.urls import reverse
+from PIL import Image
 
 from accounts.models import Address
 from ECM_app.templatetags.currency_filters import format_inr
@@ -237,25 +241,34 @@ class AdminDashboardTests(TestCase):
             resp = self.client.get(reverse(url_name))
             self.assertEqual(resp.status_code, 200, msg=f'{url_name} did not return 200')
 
-        # Add & delete standalone product
-        create_prod = self.client.post(
-            reverse('admin_products'),
-            {
-                'product_name': 'USB-C Hub',
-                'product_brand': 'Anker',
-                'product_category': self.cat_peripherals.category_id,
-                'product_price': '2499.00',
-                'product_stock': 15,
-                'product_description': 'Multi-port adapter',
-                'is_active': True,
-            },
-        )
-        self.assertRedirects(create_prod, reverse('admin_products'))
-        created_product = Product.objects.get(product_name='USB-C Hub')
+        # Add & delete standalone product (with 2 valid images under temp MEDIA_ROOT)
+        def _make_img(filename):
+            buf = io.BytesIO()
+            Image.new('RGB', (32, 32), (37, 99, 235)).save(buf, format='PNG')
+            return SimpleUploadedFile(filename, buf.getvalue(), content_type='image/png')
 
-        delete_prod = self.client.post(reverse('admin_product_delete', args=[created_product.product_id]))
-        self.assertRedirects(delete_prod, reverse('admin_products'))
-        self.assertFalse(Product.objects.filter(product_id=created_product.product_id).exists())
+        with tempfile.TemporaryDirectory() as temp_media:
+            with override_settings(MEDIA_ROOT=temp_media):
+                create_prod = self.client.post(
+                    reverse('admin_products'),
+                    {
+                        'product_name': 'USB-C Hub',
+                        'product_brand': 'Anker',
+                        'product_category': self.cat_peripherals.category_id,
+                        'product_price': '2499.00',
+                        'product_stock': 15,
+                        'product_description': 'Multi-port adapter',
+                        'is_active': True,
+                        'images': [_make_img('hub1.png'), _make_img('hub2.png')],
+                        'primary_image': 'new:0',
+                    },
+                )
+                self.assertRedirects(create_prod, reverse('admin_products'))
+                created_product = Product.objects.get(product_name='USB-C Hub')
+
+                delete_prod = self.client.post(reverse('admin_product_delete', args=[created_product.product_id]))
+                self.assertRedirects(delete_prod, reverse('admin_products'))
+                self.assertFalse(Product.objects.filter(product_id=created_product.product_id).exists())
 
         # Protected product falls back to inactive
         protected_del = self.client.post(reverse('admin_product_delete', args=[self.laptop.product_id]))

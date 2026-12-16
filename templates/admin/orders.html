@@ -8,11 +8,11 @@
         <form method="get" class="row g-2 align-items-center">
             <div class="col-12 col-md-5">
                 <div class="input-group input-group-sm">
-                    <span class="input-group-text bg-light"><i class="bi bi-search"></i></span>
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
                     <input type="text" name="q" value="{{ search_query }}" class="form-control" placeholder="Search by Order ID, customer, email, or city">
                 </div>
             </div>
-            <div class="col-7 col-md-4">
+            <div class="col-12 col-sm-7 col-md-4">
                 <select name="status" class="form-select form-select-sm">
                     <option value="">All Order Statuses</option>
                     {% for code, label in order_statuses %}
@@ -20,7 +20,7 @@
                     {% endfor %}
                 </select>
             </div>
-            <div class="col-5 col-md-3 d-flex gap-2">
+            <div class="col-12 col-sm-5 col-md-3 d-flex gap-2">
                 <button type="submit" class="btn btn-primary btn-sm flex-grow-1">Apply</button>
                 <a href="{% url 'admin_orders' %}" class="btn btn-outline-secondary btn-sm">Reset</a>
             </div>
@@ -30,9 +30,9 @@
 
 <!-- Orders Table -->
 <div class="card admin-panel">
-    <div class="card-header d-flex align-items-center justify-content-between">
+    <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
         <h2 class="h6 fw-bold mb-0">Customer Orders</h2>
-        <span class="badge text-bg-light border">{{ orders|length }} order{{ orders|length|pluralize }}</span>
+        <span class="badge-soft-indigo">{{ orders|length }} order{{ orders|length|pluralize }}</span>
     </div>
     <div class="card-body p-0">
         {% if orders %}
@@ -40,33 +40,33 @@
                 <table class="table table-hover admin-table mb-0">
                     <thead>
                         <tr>
-                            <th class="ps-4">Order ID</th>
+                            <th class="ps-3 ps-md-4">Order ID</th>
                             <th>Customer</th>
                             <th>Shipping City</th>
                             <th>Date</th>
                             <th>Amount</th>
                             <th>Status</th>
-                            <th class="pe-4 text-end">Details</th>
+                            <th class="pe-3 pe-md-4 text-end">Details</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for order in orders %}
                             <tr>
-                                <td class="ps-4 fw-semibold">#{{ order.order_id }}</td>
+                                <td class="ps-3 ps-md-4 fw-semibold">#{{ order.order_id }}</td>
                                 <td>
                                     <div class="fw-medium">{{ order.user.username }}</div>
-                                    <div class="text-secondary small">{{ order.user.email }}</div>
+                                    <div class="text-secondary small table-email-text" title="{{ order.user.email }}">{{ order.user.email }}</div>
                                 </td>
                                 <td class="small">{{ order.shipping_address.city }}, {{ order.shipping_address.state }}</td>
-                                <td class="text-secondary small">{{ order.created_at|date:"M d, Y H:i" }}</td>
-                                <td class="fw-semibold">{{ order.total_amount|inr }}</td>
+                                <td class="text-secondary small text-nowrap">{{ order.created_at|date:"M d, Y H:i" }}</td>
+                                <td class="fw-semibold text-nowrap">{{ order.total_amount|inr }}</td>
                                 <td>
                                     <span class="status-badge status-{{ order.order_status|lower }}">
                                         {{ order.get_order_status_display }}
                                     </span>
                                 </td>
-                                <td class="pe-4 text-end">
-                                    <a href="{% url 'admin_order_detail' order.order_id %}" class="btn btn-sm btn-outline-primary">
+                                <td class="pe-3 pe-md-4 text-end">
+                                    <a href="{% url 'admin_order_detail' order.order_id %}" class="btn btn-action btn-action-edit">
                                         View Details
                                     </a>
                                 </td>

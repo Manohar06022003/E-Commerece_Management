@@ -1,6 +1,80 @@
+import os
+
 from django import forms
+from django.core.exceptions import ValidationError
+from PIL import Image, UnidentifiedImageError
 
 from .models import Category, Product
+
+MIN_PRODUCT_IMAGES = 2
+MAX_PRODUCT_IMAGES = 10
+MAX_IMAGE_FILE_SIZE = 10 * 1024 * 1024  # 10 MB per image
+ALLOWED_IMAGE_EXTENSIONS = {'.jpg', '.jpeg', '.png', '.webp'}
+ALLOWED_PILLOW_FORMATS = {'JPEG', 'PNG', 'WEBP'}
+
+
+class MultipleImageInput(forms.ClearableFileInput):
+    """File input widget allowing selection of multiple product images."""
+
+    allow_multiple_selected = True
+
+
+def validate_product_image_file(uploaded_file):
+    """Validate that an uploaded file is a real JPG/JPEG/PNG/WEBP image via Pillow."""
+    safe_name = os.path.basename(getattr(uploaded_file, 'name', '') or 'image')
+    ext = os.path.splitext(safe_name)[1].lower()
+    if ext not in ALLOWED_IMAGE_EXTENSIONS:
+        raise ValidationError(
+            f'"{safe_name}" has an unsupported format. Allowed types: JPG, JPEG, PNG, WEBP.'
+        )
+
+    file_size = getattr(uploaded_file, 'size', None)
+    if file_size is not None and file_size <= 0:
+        raise ValidationError(f'"{safe_name}" is an empty file.')
+    if file_size is not None and file_size > MAX_IMAGE_FILE_SIZE:
+        raise ValidationError(f'"{safe_name}" exceeds the 10 MB file size limit.')
+
+    try:
+        uploaded_file.seek(0)
+        with Image.open(uploaded_file) as img:
+            detected_format = (img.format or '').upper()
+            if detected_format not in ALLOWED_PILLOW_FORMATS:
+                raise ValidationError(
+                    f'"{safe_name}" is not a valid JPG, PNG, or WEBP image.'
+                )
+            img.verify()
+    except ValidationError:
+        raise
+    except (UnidentifiedImageError, OSError, SyntaxError, ValueError):
+        raise ValidationError(
+            f'"{safe_name}" is not a valid image file or appears to be corrupted.'
+        )
+    finally:
+        try:
+            uploaded_file.seek(0)
+        except (AttributeError, OSError, ValueError):
+            pass
+
+
+def validate_uploaded_image_list(uploaded_files):
+    """Validate every uploaded file in a list and return collected error messages."""
+    errors = []
+    for uploaded_file in uploaded_files:
+        try:
+            validate_product_image_file(uploaded_file)
+        except ValidationError as exc:
+            errors.extend(exc.messages)
+    return errors
+
+
+def parse_delete_image_ids(raw_values):
+    """Parse a list of submitted image ID strings into a deduplicated set of ints."""
+    ids = set()
+    for val in raw_values:
+        val_str = str(val).strip()
+        if val_str.isdigit():
+            ids.add(int(val_str))
+    return ids
 
 
 class CategoryForm(forms.ModelForm):
