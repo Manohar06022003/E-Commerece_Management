@@ -27,30 +27,34 @@
 </section>
 
 <!-- Quick Summary Strip -->
-<!-- <section aria-label="Account quick summary" class="mb-5"> -->
-    <!-- <div class="row row-cols-2 row-cols-lg-4 g-3">
+<section aria-label="Account quick summary" class="mb-5">
+    <div class="row row-cols-2 row-cols-lg-4 g-3">
         <div class="col">
-            <div class="summary-kpi-card p-3 p-md-4 h-100 d-flex align-items-center justify-content-between gap-2">
-                <div class="min-w-0">
-                    <div class="text-secondary small fw-medium mb-1">Total Orders</div>
-                    <div class="summary-kpi-value">{{ summary.total_orders }}</div>
+            <a href="{% url 'customer_orders' %}" class="text-decoration-none d-block h-100">
+                <div class="summary-kpi-card p-3 p-md-4 h-100 d-flex align-items-center justify-content-between gap-2">
+                    <div class="min-w-0">
+                        <div class="text-secondary small fw-medium mb-1">Total Orders</div>
+                        <div class="summary-kpi-value">{{ summary.total_orders }}</div>
+                    </div>
+                    <span class="summary-kpi-icon summary-kpi-icon-ocean">
+                        <i class="bi bi-receipt"></i>
+                    </span>
                 </div>
-                <span class="summary-kpi-icon summary-kpi-icon-ocean">
-                    <i class="bi bi-receipt"></i>
-                </span>
-            </div>
+            </a>
         </div>
 
         <div class="col">
-            <div class="summary-kpi-card p-3 p-md-4 h-100 d-flex align-items-center justify-content-between gap-2">
-                <div class="min-w-0">
-                    <div class="text-secondary small fw-medium mb-1">Active Orders</div>
-                    <div class="summary-kpi-value">{{ summary.active_orders }}</div>
+            <a href="{% url 'customer_orders' %}?status=PENDING" class="text-decoration-none d-block h-100">
+                <div class="summary-kpi-card p-3 p-md-4 h-100 d-flex align-items-center justify-content-between gap-2">
+                    <div class="min-w-0">
+                        <div class="text-secondary small fw-medium mb-1">Active Orders</div>
+                        <div class="summary-kpi-value">{{ summary.active_orders }}</div>
+                    </div>
+                    <span class="summary-kpi-icon summary-kpi-icon-amber">
+                        <i class="bi bi-truck"></i>
+                    </span>
                 </div>
-                <span class="summary-kpi-icon summary-kpi-icon-amber">
-                    <i class="bi bi-truck"></i>
-                </span>
-            </div>
+            </a>
         </div>
 
         <div class="col">
@@ -68,18 +72,20 @@
         </div>
 
         <div class="col">
-            <div class="summary-kpi-card p-3 p-md-4 h-100 d-flex align-items-center justify-content-between gap-2">
-                <div class="min-w-0">
-                    <div class="text-secondary small fw-medium mb-1">Saved Addresses</div>
-                    <div class="summary-kpi-value">{{ summary.saved_addresses }}</div>
+            <a href="{% url 'customer_addresses' %}" class="text-decoration-none d-block h-100">
+                <div class="summary-kpi-card p-3 p-md-4 h-100 d-flex align-items-center justify-content-between gap-2">
+                    <div class="min-w-0">
+                        <div class="text-secondary small fw-medium mb-1">Saved Addresses</div>
+                        <div class="summary-kpi-value">{{ summary.saved_addresses }}</div>
+                    </div>
+                    <span class="summary-kpi-icon summary-kpi-icon-green">
+                        <i class="bi bi-geo-alt"></i>
+                    </span>
                 </div>
-                <span class="summary-kpi-icon summary-kpi-icon-green">
-                    <i class="bi bi-geo-alt"></i>
-                </span>
-            </div>
+            </a>
         </div>
-    </div> -->
-<!-- </section> -->
+    </div>
+</section>
 
 <!-- Priority Section: Shop by Category -->
 <section aria-label="Shop by category" class="mb-5">
@@ -163,6 +169,9 @@
             <h2 class="section-heading mb-1">Recent Orders</h2>
             <p class="section-subtitle mb-0">Your latest order activity at a glance.</p>
         </div>
+        <a href="{% url 'customer_orders' %}" class="small fw-semibold text-decoration-none">
+            View all orders <i class="bi bi-arrow-right"></i>
+        </a>
     </div>
 
     <div class="do-card overflow-hidden">
@@ -176,12 +185,17 @@
                             <th class="text-center">Items</th>
                             <th>Total</th>
                             <th>Status</th>
+                            <th class="text-end">Details</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for order in recent_orders %}
                             <tr>
-                                <td class="fw-semibold">#{{ order.order_id }}</td>
+                                <td class="fw-semibold">
+                                    <a href="{% url 'customer_order_detail' order.order_id %}" class="text-decoration-none">
+                                        #{{ order.order_id }}
+                                    </a>
+                                </td>
                                 <td class="text-secondary small text-nowrap">{{ order.created_at|date:"M d, Y" }}</td>
                                 <td class="text-center">{{ order.item_count }}</td>
                                 <td class="fw-semibold text-nowrap">{{ order.total_amount|inr }}</td>
@@ -189,6 +203,11 @@
                                     <span class="status-badge status-{{ order.order_status|lower }}">
                                         {{ order.get_order_status_display }}
                                     </span>
+                                </td>
+                                <td class="text-end">
+                                    <a href="{% url 'customer_order_detail' order.order_id %}" class="btn btn-outline-primary btn-sm">
+                                        View
+                                    </a>
                                 </td>
                             </tr>
                         {% endfor %}

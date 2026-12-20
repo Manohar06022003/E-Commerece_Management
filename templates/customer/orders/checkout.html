@@ -1,0 +1,305 @@
+{% extends "customer_base.html" %}
+{% load static currency_filters %}
+
+{% block customer_content %}
+{% url 'cart_detail' as cart_url %}
+{% include "customer/partials/_breadcrumb.html" with mid_label="My Cart" mid_url=cart_url current_label="Checkout" %}
+
+<div class="d-flex flex-wrap align-items-end justify-content-between gap-2 mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Checkout</h1>
+        <p class="section-subtitle mb-0">
+            Select your delivery address and preferred payment method to complete your order.
+        </p>
+    </div>
+    <a href="{% url 'cart_detail' %}" class="btn btn-outline-primary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>Back to Cart
+    </a>
+</div>
+
+<div class="d-none" role="alert" data-checkout-status></div>
+
+<div class="row g-4">
+    <!-- Left Column: Shipping Address + Payment Method -->
+    <div class="col-12 col-lg-8 d-flex flex-column gap-4">
+        <form
+            method="post"
+            action="{% url 'customer_checkout' %}"
+            id="checkoutOrderForm"
+            data-checkout-form
+            data-create-order-api="{% url 'api_order_list_create' %}"
+            data-rzp-create-template="{% url 'api_razorpay_create_order' 0 %}"
+            data-rzp-verify-url="{% url 'api_razorpay_verify_payment' %}"
+            data-rzp-failure-url="{% url 'api_razorpay_payment_failure' %}"
+            data-order-detail-template="{% url 'customer_order_detail' 0 %}"
+        >
+            {% csrf_token %}
+
+            <!-- Step 1: Shipping Address -->
+            <div class="do-card p-3 p-md-4 mb-4">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pb-3 mb-3 border-bottom">
+                    <h2 class="h6 fw-bold mb-0 d-flex align-items-center gap-2">
+                        <span class="checkout-step-num">1</span>
+                        <span>Shipping Address</span>
+                    </h2>
+                    <div class="d-flex gap-2">
+                        <button
+                            type="button"
+                            class="btn btn-outline-primary btn-sm"
+                            data-bs-toggle="collapse"
+                            data-bs-target="#quickAddAddressWrap"
+                            aria-expanded="{% if not addresses %}true{% else %}false{% endif %}"
+                            aria-controls="quickAddAddressWrap"
+                        >
+                            <i class="bi bi-plus-lg me-1"></i>Add New Address
+                        </button>
+                        <a href="{% url 'customer_addresses' %}" class="btn btn-outline-secondary btn-sm">
+                            Manage All
+                        </a>
+                    </div>
+                </div>
+
+                {% if addresses %}
+                    <div class="row g-3">
+                        {% for addr in addresses %}
+                            <div class="col-12 col-md-6">
+                                <label class="checkout-option-card d-block h-100" for="addrRadio{{ addr.address_id }}">
+                                    <input
+                                        type="radio"
+                                        name="address_id"
+                                        id="addrRadio{{ addr.address_id }}"
+                                        value="{{ addr.address_id }}"
+                                        class="form-check-input checkout-option-radio"
+                                        {% if addr.address_id == default_address_id %}checked{% endif %}
+                                        required
+                                    >
+                                    <div class="checkout-option-body">
+                                        <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+                                            <span class="badge-address-type">{{ addr.get_address_type_display }}</span>
+                                            {% if addr.is_default %}
+                                                <span class="small fw-semibold text-success">Default</span>
+                                            {% endif %}
+                                        </div>
+                                        <div class="fw-semibold small text-dark">{{ addr.door_no }}, {{ addr.street }}</div>
+                                        <div class="small text-secondary">
+                                            {{ addr.city }}, {{ addr.state }} &ndash; {{ addr.pincode }}
+                                        </div>
+                                    </div>
+                                </label>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="alert alert-info small mb-0">
+                        <i class="bi bi-info-circle me-1"></i>
+                        You have no saved shipping addresses yet. Add one below to place your order.
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- Step 2: Payment Method -->
+            <div class="do-card p-3 p-md-4">
+                <h2 class="h6 fw-bold pb-3 mb-3 border-bottom d-flex align-items-center gap-2">
+                    <span class="checkout-step-num">2</span>
+                    <span>Payment Method</span>
+                </h2>
+
+                <div class="row g-3">
+                    <div class="col-12 col-md-6">
+                        <label class="checkout-option-card d-block h-100" for="payRazorpay">
+                            <input
+                                type="radio"
+                                name="payment_method"
+                                id="payRazorpay"
+                                value="RAZORPAY"
+                                class="form-check-input checkout-option-radio"
+                                checked
+                            >
+                            <div class="checkout-option-body">
+                                <div class="d-flex align-items-center gap-2 mb-1">
+                                    <i class="bi bi-credit-card-2-front text-info fs-5"></i>
+                                    <span class="fw-bold text-dark">Pay Online (Razorpay)</span>
+                                </div>
+                                <div class="small text-secondary">
+                                    UPI, Credit/Debit Cards, Net Banking &amp; Wallets with instant confirmation.
+                                </div>
+                            </div>
+                        </label>
+                    </div>
+
+                    <div class="col-12 col-md-6">
+                        <label class="checkout-option-card d-block h-100" for="payCod">
+                            <input
+                                type="radio"
+                                name="payment_method"
+                                id="payCod"
+                                value="COD"
+                                class="form-check-input checkout-option-radio"
+                            >
+                            <div class="checkout-option-body">
+                                <div class="d-flex align-items-center gap-2 mb-1">
+                                    <i class="bi bi-cash-coin text-success fs-5"></i>
+                                    <span class="fw-bold text-dark">Cash on Delivery (COD)</span>
+                                </div>
+                                <div class="small text-secondary">
+                                    Pay in cash or UPI at your doorstep when your order arrives.
+                                </div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </form>
+
+        <!-- Inline Quick-Add Address Collapse (separate form outside checkout form) -->
+        <div class="collapse {% if not addresses or inline_addr_data %}show{% endif %}" id="quickAddAddressWrap">
+            <div class="do-card p-3 p-md-4">
+                <h2 class="h6 fw-bold pb-3 mb-3 border-bottom d-flex align-items-center gap-2">
+                    <i class="bi bi-geo-alt-fill text-info"></i>
+                    <span>Add a New Shipping Address</span>
+                </h2>
+
+                <form method="post" action="{% url 'customer_checkout' %}" data-submit-lock>
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="add_address">
+
+                    <div class="row g-2">
+                        <div class="col-12 col-sm-4">
+                            <label class="form-label small fw-medium mb-1">Address Type</label>
+                            <select name="address_type" class="form-select form-select-sm" required>
+                                {% for code, label in address_types %}
+                                    <option value="{{ code }}" {% if inline_addr_data.address_type == code %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-12 col-sm-4">
+                            <label class="form-label small fw-medium mb-1">Door / Flat No.</label>
+                            <input
+                                type="text"
+                                name="door_no"
+                                value="{{ inline_addr_data.door_no|default:'' }}"
+                                maxlength="10"
+                                class="form-control form-control-sm"
+                                placeholder="e.g. 12A"
+                                required
+                            >
+                        </div>
+                        <div class="col-12 col-sm-4">
+                            <label class="form-label small fw-medium mb-1">Pincode</label>
+                            <input
+                                type="text"
+                                name="pincode"
+                                value="{{ inline_addr_data.pincode|default:'' }}"
+                                maxlength="6"
+                                pattern="[0-9]{6}"
+                                class="form-control form-control-sm"
+                                placeholder="600001"
+                                required
+                            >
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-medium mb-1">Street / Area</label>
+                            <input
+                                type="text"
+                                name="street"
+                                value="{{ inline_addr_data.street|default:'' }}"
+                                maxlength="100"
+                                class="form-control form-control-sm"
+                                placeholder="Street, apartment, landmark"
+                                required
+                            >
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <label class="form-label small fw-medium mb-1">City</label>
+                            <input
+                                type="text"
+                                name="city"
+                                value="{{ inline_addr_data.city|default:'' }}"
+                                maxlength="50"
+                                class="form-control form-control-sm"
+                                required
+                            >
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <label class="form-label small fw-medium mb-1">State</label>
+                            <input
+                                type="text"
+                                name="state"
+                                value="{{ inline_addr_data.state|default:'' }}"
+                                maxlength="50"
+                                class="form-control form-control-sm"
+                                required
+                            >
+                        </div>
+                        <div class="col-12 mt-2 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="is_default" id="inlineAddrDefault" checked>
+                                <label class="form-check-label small" for="inlineAddrDefault">Set as default address</label>
+                            </div>
+                            <button type="submit" class="btn btn-outline-primary btn-sm">
+                                <i class="bi bi-plus-circle me-1"></i>Save &amp; Use Address
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Order Summary Sidebar -->
+    <div class="col-12 col-lg-4">
+        <div class="do-card p-3 p-md-4 cart-summary-sticky">
+            <h2 class="h6 fw-bold pb-3 mb-3 border-bottom">Order Summary</h2>
+
+            <div class="d-flex flex-column gap-2 mb-3 pb-3 border-bottom">
+                {% for line in lines %}
+                    <div class="d-flex align-items-center gap-2 small">
+                        <img
+                            src="{{ line.product.primary_image_url }}"
+                            alt="{{ line.product.product_name }}"
+                            class="checkout-mini-thumb"
+                        >
+                        <div class="flex-grow-1 min-w-0">
+                            <div class="fw-medium text-truncate">{{ line.product.product_name }}</div>
+                            <div class="text-secondary">Qty: {{ line.quantity }} &times; {{ line.unit_price|inr }}</div>
+                        </div>
+                        <div class="fw-semibold text-nowrap">{{ line.subtotal|inr }}</div>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div class="d-flex justify-content-between small mb-2">
+                <span class="text-secondary">Items ({{ total_items }})</span>
+                <span class="fw-medium">{{ grand_total|inr }}</span>
+            </div>
+            <div class="d-flex justify-content-between small mb-3 pb-3 border-bottom">
+                <span class="text-secondary">Shipping</span>
+                <span class="text-success fw-medium">Free</span>
+            </div>
+            <div class="d-flex justify-content-between align-items-baseline mb-4">
+                <span class="fw-bold">Total Payable</span>
+                <span class="h4 fw-bold mb-0" style="color: var(--do-brand);">{{ grand_total|inr }}</span>
+            </div>
+
+            <button
+                type="submit"
+                form="checkoutOrderForm"
+                class="btn btn-primary w-100 py-2 mb-2"
+                data-checkout-submit
+                {% if not addresses %}disabled{% endif %}
+            >
+                <i class="bi bi-shield-check me-1"></i>Pay Securely with Razorpay
+            </button>
+
+            <p class="small text-secondary text-center mb-0">
+                <i class="bi bi-lock-fill me-1"></i>Prices &amp; stock are verified server-side at order creation.
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block customer_extra_js %}
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script src="{% static 'js/razorpay_checkout.js' %}?v=1"></script>
+{% endblock %}

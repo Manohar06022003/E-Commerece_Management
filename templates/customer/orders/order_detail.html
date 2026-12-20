@@ -1,0 +1,200 @@
+{% extends "customer_base.html" %}
+{% load static currency_filters %}
+
+{% block customer_content %}
+{% url 'customer_orders' as orders_url %}
+{% include "customer/partials/_breadcrumb.html" with mid_label="My Orders" mid_url=orders_url current_label=page_title %}
+
+{% if just_paid %}
+    <div class="alert alert-success d-flex align-items-center gap-2 small mb-4" role="alert">
+        <i class="bi bi-check-circle-fill fs-5"></i>
+        <div>
+            <strong>Payment confirmed!</strong> Thank you — your order #{{ order.order_id }} has been confirmed and is being prepared.
+        </div>
+    </div>
+{% endif %}
+
+<div class="d-none" role="alert" data-razorpay-retry-status></div>
+
+<div class="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-4">
+    <div>
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+            <h1 class="h3 fw-bold mb-0">Order #{{ order.order_id }}</h1>
+            <span class="status-badge status-{{ order.order_status|lower }}">
+                {{ order.get_order_status_display }}
+            </span>
+        </div>
+        <p class="section-subtitle mb-0">
+            Placed on {{ order.created_at|date:"M d, Y" }} at {{ order.created_at|date:"h:i A" }}
+        </p>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+        {% if can_pay_online %}
+            <button
+                type="button"
+                class="btn btn-primary btn-sm"
+                data-razorpay-retry
+                data-order-id="{{ order.order_id }}"
+                data-rzp-create-template="{% url 'api_razorpay_create_order' 0 %}"
+                data-rzp-verify-url="{% url 'api_razorpay_verify_payment' %}"
+                data-rzp-failure-url="{% url 'api_razorpay_payment_failure' %}"
+                data-order-detail-template="{% url 'customer_order_detail' 0 %}"
+            >
+                <i class="bi bi-credit-card-2-front me-1"></i>Pay Now with Razorpay
+            </button>
+        {% endif %}
+
+        {% if can_cancel %}
+            <form
+                method="post"
+                action="{% url 'customer_order_cancel' order.order_id %}"
+                class="m-0"
+                onsubmit="return confirm('Cancel Order #{{ order.order_id }}? Item stock will be restored.');"
+                data-submit-lock
+            >
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline-danger btn-sm">
+                    <i class="bi bi-x-circle me-1"></i>Cancel Order
+                </button>
+            </form>
+        {% endif %}
+
+        <a href="{% url 'customer_orders' %}" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-arrow-left me-1"></i>All Orders
+        </a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Left Column: Ordered Items & Payment History -->
+    <div class="col-12 col-lg-8 d-flex flex-column gap-4">
+        <div class="do-card overflow-hidden">
+            <div class="px-3 px-md-4 py-3 border-bottom bg-light-subtle d-flex justify-content-between align-items-center">
+                <h2 class="h6 fw-bold mb-0">Ordered Items ({{ items|length }})</h2>
+                <span class="fw-bold" style="color: var(--do-brand);">{{ order.total_amount|inr }}</span>
+            </div>
+
+            <div class="list-group list-group-flush">
+                {% for item in items %}
+                    <div class="list-group-item p-3 p-md-4">
+                        <div class="d-flex gap-3 align-items-center">
+                            <img
+                                src="{{ item.product.primary_image_url }}"
+                                alt="{{ item.product.product_name }}"
+                                class="cart-item-thumb"
+                            >
+                            <div class="flex-grow-1 min-w-0">
+                                <div class="d-flex flex-wrap justify-content-between gap-2">
+                                    <div class="min-w-0">
+                                        {% if item.product.is_active and item.product.product_category.is_active %}
+                                            <a href="{% url 'shop_product_detail' item.product.product_id %}" class="fw-semibold text-decoration-none text-dark d-block text-truncate">
+                                                {{ item.product.product_name }}
+                                            </a>
+                                        {% else %}
+                                            <div class="fw-semibold text-dark text-truncate">{{ item.product.product_name }}</div>
+                                        {% endif %}
+                                        <div class="small text-secondary">
+                                            {{ item.product.product_brand }} &middot; Qty: {{ item.quantity }} &times; {{ item.price|inr }}
+                                        </div>
+                                    </div>
+                                    <div class="fw-bold text-nowrap" style="color: var(--do-brand);">
+                                        {{ item.subtotal|inr }}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Payment Transactions -->
+        <div class="do-card overflow-hidden">
+            <div class="px-3 px-md-4 py-3 border-bottom bg-light-subtle">
+                <h2 class="h6 fw-bold mb-0">Payment Details</h2>
+            </div>
+
+            {% if payments %}
+                <div class="table-responsive">
+                    <table class="table customer-table mb-0">
+                        <thead>
+                            <tr>
+                                <th>Method</th>
+                                <th>Reference</th>
+                                <th>Amount</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for payment in payments %}
+                                <tr>
+                                    <td class="fw-medium">{{ payment.get_payment_method_display }}</td>
+                                    <td class="small text-secondary">
+                                        {{ payment.transaction_id|default:payment.razorpay_order_id|default:"—" }}
+                                        {% if payment.failure_reason %}
+                                            <div class="text-danger small">{{ payment.failure_reason }}</div>
+                                        {% endif %}
+                                    </td>
+                                    <td class="fw-semibold text-nowrap">{{ payment.amount|inr }}</td>
+                                    <td>
+                                        <span class="status-badge status-{{ payment.payment_status|lower }}">
+                                            {{ payment.get_payment_status_display }}
+                                        </span>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="p-4 small text-secondary">
+                    No payment transaction recorded yet.
+                    {% if can_pay_online %}
+                        Use <strong>Pay Now with Razorpay</strong> above to complete payment.
+                    {% endif %}
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Right Column: Shipping Address & Summary -->
+    <div class="col-12 col-lg-4 d-flex flex-column gap-4">
+        <div class="do-card p-3 p-md-4">
+            <h2 class="h6 fw-bold pb-3 mb-3 border-bottom">Order Summary</h2>
+            <div class="d-flex justify-content-between small mb-2">
+                <span class="text-secondary">Order Status</span>
+                <span class="fw-semibold">{{ order.get_order_status_display }}</span>
+            </div>
+            <div class="d-flex justify-content-between small mb-2">
+                <span class="text-secondary">Shipping</span>
+                <span class="text-success fw-medium">Free</span>
+            </div>
+            <div class="d-flex justify-content-between align-items-baseline pt-3 mt-3 border-top">
+                <span class="fw-bold">Order Total</span>
+                <span class="h5 fw-bold mb-0" style="color: var(--do-brand);">{{ order.total_amount|inr }}</span>
+            </div>
+        </div>
+
+        <div class="do-card p-3 p-md-4">
+            <h2 class="h6 fw-bold pb-3 mb-3 border-bottom d-flex align-items-center gap-2">
+                <i class="bi bi-geo-alt text-info"></i>
+                <span>Shipping Address</span>
+            </h2>
+            <span class="badge-address-type mb-2">{{ order.shipping_address.get_address_type_display }}</span>
+            <p class="small mb-0 lh-base text-dark">
+                <strong>{{ order.shipping_address.door_no }}, {{ order.shipping_address.street }}</strong><br>
+                {{ order.shipping_address.city }}, {{ order.shipping_address.state }}<br>
+                PIN: {{ order.shipping_address.pincode }}
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block customer_extra_js %}
+{% if can_pay_online %}
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script src="{% static 'js/razorpay_checkout.js' %}?v=1"></script>
+{% endif %}
+{% endblock %}

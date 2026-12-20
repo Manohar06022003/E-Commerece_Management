@@ -1,9 +1,11 @@
 from collections import defaultdict
+import csv
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
-from django.db.models import Count, Sum
+from django.db.models import Avg, Count, Sum
+from django.http import HttpResponse
 from django.utils import timezone
 
 from orders.models import Order, Order_item
@@ -201,3 +203,70 @@ def get_top_selling_products(limit=5):
         )
         .order_by('-units_sold', '-revenue')[:limit]
     )
+
+
+def get_business_reports_data():
+    """Return aggregated revenue, category sales, payment breakdown, order analytics, and top products."""
+    total_revenue = get_total_revenue()
+    total_orders = Order.objects.count()
+    avg_order_value = (
+        Order.objects.exclude(order_status='CANCELLED').aggregate(avg=Avg('total_amount'))['avg']
+        or Decimal('0.00')
+    )
+
+    category_sales = list(
+        Order_item.objects.exclude(Order__order_status='CANCELLED')
+        .values('product__product_category__category_name')
+        .annotate(
+            units_sold=Sum('quantity'),
+            revenue=Sum('subtotal'),
+            order_count=Count('Order', distinct=True),
+        )
+        .order_by('-revenue')
+    )
+
+    payment_breakdown = list(
+        Payment.objects.filter(payment_status='SUCCESS')
+        .values('payment_method')
+        .annotate(
+            tx_count=Count('payment_id'),
+            total_amount=Sum('amount'),
+        )
+        .order_by('-total_amount')
+    )
+
+    order_analytics = build_order_analytics_data()
+    top_products = get_top_selling_products(limit=10)
+
+    return {
+        'total_revenue': total_revenue,
+        'total_orders': total_orders,
+        'avg_order_value': avg_order_value,
+        'category_sales': category_sales,
+        'payment_breakdown': payment_breakdown,
+        'order_analytics': order_analytics,
+        'top_products': top_products,
+    }
+
+
+def build_orders_csv_response():
+    """Return a downloadable CSV HttpResponse of all orders for admin reporting."""
+    response = HttpResponse(content_type='text/csv')
+    response['Content-Disposition'] = 'attachment; filename="ecm_orders_report.csv"'
+
+    writer = csv.writer(response)
+    writer.writerow(['Order ID', 'Customer', 'Email', 'Amount', 'Status', 'City', 'Created At'])
+
+    orders = Order.objects.select_related('user', 'shipping_address').order_by('-created_at')
+    for order in orders:
+        writer.writerow([
+            order.order_id,
+            order.user.username,
+            order.user.email,
+            f'{order.total_amount:.2f}',
+            order.get_order_status_display(),
+            order.shipping_address.city,
+            order.created_at.strftime('%Y-%m-%d %H:%M'),
+        ])
+
+    return response

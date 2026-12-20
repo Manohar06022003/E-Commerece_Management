@@ -1,0 +1,152 @@
+{% extends "customer_base.html" %}
+
+{% block customer_content %}
+{% include "customer/partials/_breadcrumb.html" with current_label="My Profile" %}
+
+<div class="d-flex flex-wrap align-items-end justify-content-between gap-2 mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-1">My Profile &amp; Security</h1>
+        <p class="section-subtitle mb-0">
+            Update your personal account information or change your password.
+        </p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'customer_orders' %}" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-receipt me-1"></i>My Orders
+        </a>
+        <a href="{% url 'customer_addresses' %}" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-geo-alt me-1"></i>Addresses
+        </a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Left Column: Account Details -->
+    <div class="col-12 col-lg-6">
+        <div class="do-card p-3 p-md-4 h-100">
+            <h2 class="h6 fw-bold pb-3 mb-3 border-bottom d-flex align-items-center gap-2">
+                <i class="bi bi-person-badge text-info"></i>
+                <span>Profile Information</span>
+            </h2>
+
+            <form method="post" action="{% url 'customer_profile' %}" data-submit-lock>
+                {% csrf_token %}
+                <input type="hidden" name="action" value="profile">
+
+                <div class="mb-3">
+                    <label for="id_username" class="form-label small fw-medium">Username</label>
+                    <input
+                        type="text"
+                        id="id_username"
+                        name="username"
+                        value="{{ profile_data.username }}"
+                        maxlength="150"
+                        class="form-control"
+                        required
+                    >
+                    {% if profile_errors.username %}
+                        <div class="text-danger small mt-1">{{ profile_errors.username|join:" " }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="mb-3">
+                    <label for="id_email" class="form-label small fw-medium">Email Address</label>
+                    <input
+                        type="email"
+                        id="id_email"
+                        name="email"
+                        value="{{ profile_data.email }}"
+                        class="form-control"
+                        required
+                    >
+                    {% if profile_errors.email %}
+                        <div class="text-danger small mt-1">{{ profile_errors.email|join:" " }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="row g-2 mb-3">
+                    <div class="col-sm-6">
+                        <label for="id_first_name" class="form-label small fw-medium">First Name</label>
+                        <input
+                            type="text"
+                            id="id_first_name"
+                            name="first_name"
+                            value="{{ profile_data.first_name }}"
+                            maxlength="150"
+                            class="form-control"
+                            placeholder="Optional"
+                        >
+                    </div>
+                    <div class="col-sm-6">
+                        <label for="id_last_name" class="form-label small fw-medium">Last Name</label>
+                        <input
+                            type="text"
+                            id="id_last_name"
+                            name="last_name"
+                            value="{{ profile_data.last_name }}"
+                            maxlength="150"
+                            class="form-control"
+                            placeholder="Optional"
+                        >
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label for="id_phone_number" class="form-label small fw-medium">Phone Number</label>
+                    <input
+                        type="text"
+                        id="id_phone_number"
+                        name="phone_number"
+                        value="{{ profile_data.phone_number }}"
+                        maxlength="10"
+                        class="form-control"
+                        placeholder="10-digit mobile number"
+                    >
+                    {% if profile_errors.phone_number %}
+                        <div class="text-danger small mt-1">{{ profile_errors.phone_number|join:" " }}</div>
+                    {% endif %}
+                </div>
+
+                <button type="submit" class="btn btn-primary px-4">
+                    <i class="bi bi-check2-circle me-1"></i>Save Profile
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Right Column: Change Password -->
+    <div class="col-12 col-lg-6">
+        <div class="do-card p-3 p-md-4 h-100">
+            <h2 class="h6 fw-bold pb-3 mb-3 border-bottom d-flex align-items-center gap-2">
+                <i class="bi bi-shield-lock text-info"></i>
+                <span>Change Password</span>
+            </h2>
+
+            <form method="post" action="{% url 'customer_profile' %}" data-submit-lock>
+                {% csrf_token %}
+                <input type="hidden" name="action" value="password">
+
+                {% if password_form.non_field_errors %}
+                    <div class="alert alert-danger small py-2">
+                        {{ password_form.non_field_errors|striptags }}
+                    </div>
+                {% endif %}
+
+                {% for field in password_form %}
+                    <div class="mb-3">
+                        <label for="{{ field.id_for_label }}" class="form-label small fw-medium">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.errors %}
+                            <div class="text-danger small mt-1">{{ field.errors|striptags }}</div>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+
+                <button type="submit" class="btn btn-outline-primary px-4 mt-1">
+                    <i class="bi bi-key me-1"></i>Update Password
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

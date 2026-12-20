@@ -6,3 +6,9 @@ DATABASES = {
         'NAME': ':memory:',
     }
 }
+
+# Disable global API throttling during tests (dedicated throttle tests override this explicitly)
+REST_FRAMEWORK = {
+    **REST_FRAMEWORK,
+    'DEFAULT_THROTTLE_CLASSES': [],
+}

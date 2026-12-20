@@ -1082,3 +1082,76 @@ select:focus-visible {
         transform: none !important;
     }
 }
+
+
+/* ===========================
+   Addresses & Checkout Cards
+   =========================== */
+.badge-address-type {
+    display: inline-block;
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 0.22rem 0.6rem;
+    border-radius: 999px;
+    background-color: var(--do-accent-soft);
+    color: var(--do-accent-text);
+    border: 1px solid var(--do-accent-border);
+}
+
+.address-card-default {
+    border-color: var(--do-accent-border);
+    box-shadow: 0 0 0 1px var(--do-accent-border), var(--shadow-sm);
+}
+
+.checkout-step-num {
+    width: 1.65rem;
+    height: 1.65rem;
+    border-radius: 999px;
+    background-color: var(--do-brand);
+    color: #FFFFFF;
+    font-size: 0.78rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.checkout-option-card {
+    position: relative;
+    padding: 0.95rem 1rem 0.95rem 2.5rem;
+    border: 1.5px solid var(--do-border);
+    border-radius: var(--radius-card);
+    background-color: var(--do-surface);
+    cursor: pointer;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+}
+
+.checkout-option-card:hover {
+    border-color: var(--do-accent);
+}
+
+.checkout-option-card:has(.checkout-option-radio:checked) {
+    border-color: var(--do-brand);
+    background-color: #F8FCFE;
+    box-shadow: 0 0 0 2px var(--do-ring);
+}
+
+.checkout-option-radio {
+    position: absolute;
+    top: 1.05rem;
+    left: 0.95rem;
+    cursor: pointer;
+}
+
+.checkout-mini-thumb {
+    width: 44px;
+    height: 44px;
+    border-radius: 0.45rem;
+    object-fit: cover;
+    border: 1px solid var(--do-border);
+    background-color: var(--do-surface-muted);
+    flex-shrink: 0;
+}

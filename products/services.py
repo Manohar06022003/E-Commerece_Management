@@ -1,4 +1,5 @@
 from django.core.exceptions import ValidationError
+from django.core.files.uploadedfile import UploadedFile
 from django.db import transaction
 from django.db.models import Count, ProtectedError, Q, Sum
 from django.shortcuts import get_object_or_404
@@ -10,9 +11,12 @@ from .forms import (
     MAX_PRODUCT_IMAGES,
     MIN_PRODUCT_IMAGES,
     parse_delete_image_ids,
+    validate_product_image_file,
     validate_uploaded_image_list,
 )
 from .models import Category, Product, ProductImage
+
+_UNSET = object()
 
 
 def _cleanup_saved_files(saved_files):
@@ -282,6 +286,78 @@ def get_filtered_products(search_query='', category_id='', stock_filter='', low_
 def get_categories_with_counts():
     """Return all categories annotated with their product count."""
     return Category.objects.annotate(product_count=Count('products')).order_by('category_name')
+
+
+def create_category(
+    *,
+    category_name,
+    category_description='',
+    category_image=None,
+    is_active=True,
+):
+    """Validate and create a Category with optional Pillow-verified image."""
+    cleaned_name = str(category_name or '').strip()
+    if not cleaned_name:
+        raise ValidationError({'category_name': ['Category name is required.']})
+    if Category.objects.filter(category_name=cleaned_name).exists():
+        raise ValidationError({'category_name': ['A category with this name already exists.']})
+
+    if category_image and isinstance(category_image, UploadedFile):
+        validate_product_image_file(category_image)
+
+    return Category.objects.create(
+        category_name=cleaned_name,
+        category_description=(category_description or '').strip() or None,
+        category_image=category_image or None,
+        is_active=bool(is_active),
+    )
+
+
+def update_category(
+    category,
+    *,
+    category_name=_UNSET,
+    category_description=_UNSET,
+    category_image=_UNSET,
+    remove_image=False,
+    is_active=_UNSET,
+):
+    """Validate and update an existing Category, supporting image replacement or removal."""
+    update_fields = []
+
+    if category_name is not _UNSET:
+        cleaned_name = str(category_name or '').strip()
+        if not cleaned_name:
+            raise ValidationError({'category_name': ['Category name cannot be blank.']})
+        if (
+            Category.objects.filter(category_name=cleaned_name)
+            .exclude(pk=category.pk)
+            .exists()
+        ):
+            raise ValidationError({'category_name': ['A category with this name already exists.']})
+        category.category_name = cleaned_name
+        update_fields.append('category_name')
+
+    if category_description is not _UNSET:
+        category.category_description = (category_description or '').strip() or None
+        update_fields.append('category_description')
+
+    if is_active is not _UNSET:
+        category.is_active = bool(is_active)
+        update_fields.append('is_active')
+
+    if category_image is not _UNSET and category_image is not None:
+        if isinstance(category_image, UploadedFile):
+            validate_product_image_file(category_image)
+        category.category_image = category_image
+        update_fields.append('category_image')
+    elif remove_image:
+        category.category_image = None
+        update_fields.append('category_image')
+
+    if update_fields:
+        category.save(update_fields=update_fields)
+    return category
 
 
 def delete_or_deactivate_product(product):

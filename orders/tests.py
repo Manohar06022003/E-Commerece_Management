@@ -398,3 +398,172 @@ class OrdersAdminTests(TestCase):
         self.assertContains(empty_detail_resp, '45B, Brigade Road')
         self.assertContains(empty_detail_resp, 'Bengaluru, Karnataka')
         self.assertContains(empty_detail_resp, 'PIN: 560001')
+
+
+
+class CustomerCheckoutAndOrdersViewsTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.staff = User.objects.create_user(
+            username='cust_ord_staff',
+            email='cust_ord_staff@example.com',
+            password='StrongPassword123!',
+            is_staff=True,
+        )
+        cls.customer1 = User.objects.create_user(
+            username='cust_ord_c1',
+            email='cust_ord_c1@example.com',
+            password='StrongPassword123!',
+            phone_number='9876543210',
+        )
+        cls.customer2 = User.objects.create_user(
+            username='cust_ord_c2',
+            email='cust_ord_c2@example.com',
+            password='StrongPassword123!',
+            phone_number='9876543211',
+        )
+        cls.addr1 = Address.objects.create(
+            user=cls.customer1,
+            address_type='HOME',
+            door_no='12A',
+            street='MG Road',
+            city='Chennai',
+            state='Tamil Nadu',
+            pincode='600001',
+            is_default=True,
+        )
+        cls.category = Category.objects.create(
+            category_name='Customer Order Cat',
+            is_active=True,
+        )
+
+    def setUp(self):
+        self.product = Product.objects.create(
+            product_name='Customer Checkout Keyboard',
+            product_brand='Keychron',
+            product_price=Decimal('6500.00'),
+            product_stock=5,
+            is_active=True,
+            product_category=self.category,
+        )
+
+    def test_customer_orders_and_checkout_rbac(self):
+        login_url = reverse('login_views')
+        admin_dash = reverse('admin_dashboard')
+        for url in (reverse('customer_orders'), reverse('customer_checkout')):
+            self.assertRedirects(self.client.get(url), f'{login_url}?next={url}')
+
+        self.client.force_login(self.staff)
+        for url in (reverse('customer_orders'), reverse('customer_checkout')):
+            self.assertRedirects(self.client.get(url), admin_dash, fetch_redirect_response=False)
+
+    def test_checkout_redirects_on_empty_or_blocked_cart(self):
+        from cart.services import add_to_cart
+
+        checkout_url = reverse('customer_checkout')
+        cart_url = reverse('cart_detail')
+        self.client.force_login(self.customer1)
+
+        # Empty cart redirects to cart
+        self.assertRedirects(self.client.get(checkout_url), cart_url)
+
+        # Cart with insufficient stock redirects to cart
+        add_to_cart(self.customer1, self.product.product_id, quantity=3)
+        self.product.product_stock = 1
+        self.product.save(update_fields=['product_stock'])
+        self.assertRedirects(self.client.get(checkout_url), cart_url)
+
+    @override_settings(
+        RAZORPAY_KEY_ID='rzp_test_html_key',
+        RAZORPAY_KEY_SECRET='super_secret_never_in_html',
+    )
+    def test_checkout_cod_inline_address_orders_list_detail_cancel_and_idor(self):
+        from cart.models import Cart_item
+        from cart.services import add_to_cart
+
+        add_to_cart(self.customer1, self.product.product_id, quantity=2)
+        self.client.force_login(self.customer1)
+
+        # Cart page now enables Proceed to Checkout link
+        cart_resp = self.client.get(reverse('cart_detail'))
+        self.assertContains(cart_resp, reverse('customer_checkout'))
+        self.assertContains(cart_resp, 'Proceed to Checkout')
+
+        # GET checkout renders live summary, Razorpay script, and NEVER exposes secret
+        checkout_url = reverse('customer_checkout')
+        chk_resp = self.client.get(checkout_url)
+        self.assertEqual(chk_resp.status_code, 200)
+        self.assertTemplateUsed(chk_resp, 'customer/orders/checkout.html')
+        self.assertContains(chk_resp, 'https://checkout.razorpay.com/v1/checkout.js')
+        self.assertContains(chk_resp, '₹13,000')
+        self.assertNotIn(b'super_secret_never_in_html', chk_resp.content)
+
+        # Inline quick-add address works from checkout page
+        inline_resp = self.client.post(
+            checkout_url,
+            {
+                'action': 'add_address',
+                'address_type': 'WORK',
+                'door_no': '99C',
+                'street': 'IT Corridor',
+                'city': 'Chennai',
+                'state': 'Tamil Nadu',
+                'pincode': '600119',
+                'is_default': 'on',
+            },
+        )
+        self.assertRedirects(inline_resp, checkout_url)
+        new_addr = Address.objects.get(user=self.customer1, door_no='99C')
+
+        # COD checkout places order, deducts stock, creates PENDING COD Payment, clears cart
+        cod_resp = self.client.post(
+            checkout_url,
+            {'address_id': new_addr.address_id, 'payment_method': 'COD'},
+            follow=True,
+        )
+        order = Order.objects.get(user=self.customer1)
+        detail_url = reverse('customer_order_detail', args=[order.order_id])
+        self.assertRedirects(cod_resp, detail_url)
+        self.assertTemplateUsed(cod_resp, 'customer/orders/order_detail.html')
+        self.assertEqual(order.total_amount, Decimal('13000.00'))
+        self.assertEqual(order.order_status, 'PENDING')
+        self.assertEqual(order.payments.filter(payment_method='COD', payment_status='PENDING').count(), 1)
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.product_stock, 3)
+        self.assertEqual(Cart_item.objects.filter(cart__user_id=self.customer1).count(), 0)
+        self.assertContains(cod_resp, 'Pay Now with Razorpay')
+        self.assertContains(cod_resp, 'Cancel Order')
+        self.assertNotIn(b'super_secret_never_in_html', cod_resp.content)
+
+        # Dashboard KPI strip & recent order link wired
+        dash_resp = self.client.get(reverse('dashboard'))
+        self.assertContains(dash_resp, 'Total Orders')
+        self.assertContains(dash_resp, 'Saved Addresses')
+        self.assertContains(dash_resp, detail_url)
+
+        # My Orders list & status filter
+        orders_url = reverse('customer_orders')
+        list_resp = self.client.get(orders_url, {'status': 'PENDING'})
+        self.assertEqual(list_resp.status_code, 200)
+        self.assertTemplateUsed(list_resp, 'customer/orders/order_list.html')
+        self.assertContains(list_resp, f'#{order.order_id}')
+
+        # IDOR: customer2 gets 404 on detail & cancel, and sees 0 orders in My Orders
+        cancel_url = reverse('customer_order_cancel', args=[order.order_id])
+        self.client.force_login(self.customer2)
+        self.assertEqual(self.client.get(detail_url).status_code, 404)
+        self.assertEqual(self.client.post(cancel_url).status_code, 404)
+        c2_orders = self.client.get(orders_url)
+        self.assertNotContains(c2_orders, f'#{order.order_id}')
+
+        # Customer1 cancel GET returns 405; POST cancels order & restores stock
+        self.client.force_login(self.customer1)
+        self.assertEqual(self.client.get(cancel_url).status_code, 405)
+        cancel_resp = self.client.post(cancel_url, follow=True)
+        self.assertRedirects(cancel_resp, detail_url)
+        order.refresh_from_db()
+        self.product.refresh_from_db()
+        self.assertEqual(order.order_status, 'CANCELLED')
+        self.assertEqual(self.product.product_stock, 5)
+        self.assertNotContains(cancel_resp, 'Cancel Order')
+        self.assertNotContains(cancel_resp, 'Pay Now with Razorpay')

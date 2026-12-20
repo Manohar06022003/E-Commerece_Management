@@ -1,0 +1,91 @@
+{% extends "customer_base.html" %}
+{% load currency_filters %}
+
+{% block customer_content %}
+{% include "customer/partials/_breadcrumb.html" with current_label="My Orders" %}
+
+<div class="d-flex flex-wrap align-items-end justify-content-between gap-2 mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-1">My Orders</h1>
+        <p class="section-subtitle mb-0">
+            Track your purchases, view order details, and manage pending payments.
+        </p>
+    </div>
+    <a href="{% url 'shop_home' %}" class="btn btn-outline-primary btn-sm">
+        <i class="bi bi-shop me-1"></i>Continue Shopping
+    </a>
+</div>
+
+<!-- Status Filter Bar -->
+<div class="d-flex flex-wrap align-items-center gap-2 mb-4">
+    <a
+        href="{% url 'customer_orders' %}"
+        class="btn btn-sm {% if not status_filter %}btn-primary{% else %}btn-outline-primary{% endif %}"
+    >
+        All Orders
+    </a>
+    {% for code, label in order_statuses %}
+        <a
+            href="{% url 'customer_orders' %}?status={{ code }}"
+            class="btn btn-sm {% if status_filter == code %}btn-primary{% else %}btn-outline-primary{% endif %}"
+        >
+            {{ label }}
+        </a>
+    {% endfor %}
+</div>
+
+{% if orders %}
+    <div class="do-card overflow-hidden mb-4">
+        <div class="table-responsive">
+            <table class="table customer-table mb-0">
+                <thead>
+                    <tr>
+                        <th>Order</th>
+                        <th>Date</th>
+                        <th>Ship To</th>
+                        <th class="text-center">Items</th>
+                        <th>Total</th>
+                        <th>Status</th>
+                        <th class="text-end">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for order in orders %}
+                        <tr>
+                            <td class="fw-semibold">
+                                <a href="{% url 'customer_order_detail' order.order_id %}" class="text-decoration-none">
+                                    #{{ order.order_id }}
+                                </a>
+                            </td>
+                            <td class="text-secondary small text-nowrap">{{ order.created_at|date:"M d, Y" }}</td>
+                            <td class="small text-secondary">{{ order.shipping_address.city }}, {{ order.shipping_address.pincode }}</td>
+                            <td class="text-center">{{ order.item_count }}</td>
+                            <td class="fw-semibold text-nowrap">{{ order.total_amount|inr }}</td>
+                            <td>
+                                <span class="status-badge status-{{ order.order_status|lower }}">
+                                    {{ order.get_order_status_display }}
+                                </span>
+                            </td>
+                            <td class="text-end">
+                                <a href="{% url 'customer_order_detail' order.order_id %}" class="btn btn-outline-primary btn-sm">
+                                    View Details
+                                </a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {% include "customer/partials/_pagination.html" with page_obj=page_obj %}
+{% else %}
+    {% if status_filter %}
+        {% url 'customer_orders' as orders_url %}
+        {% include "customer/partials/_empty_state.html" with icon="bi-funnel" title="No orders match this status" message="You don't have any orders with the selected status filter." action_url=orders_url action_label="View All Orders" %}
+    {% else %}
+        {% url 'shop_home' as shop_url %}
+        {% include "customer/partials/_empty_state.html" with icon="bi-bag" title="You haven't placed any orders yet" message="Explore our catalog, add items to your cart, and place your first order." action_url=shop_url action_label="Start Shopping" %}
+    {% endif %}
+{% endif %}
+{% endblock %}

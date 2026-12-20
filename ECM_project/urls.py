@@ -18,18 +18,36 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
+from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
+
+from api.permissions import IsAdminUserOnly
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('', include('accounts.urls')),
     path('shop/', include('products.urls')),
     path('cart/', include('cart.urls')),
+    path('orders/', include('orders.urls')),
+    path('payments/', include('payments.urls')),
     path('admin-dashboard/', include('ECM_app.urls')),
     path('admin-dashboard/', include('products.admin_urls')),
     path('admin-dashboard/', include('orders.admin_urls')),
     path('admin-dashboard/', include('payments.admin_urls')),
     path('admin-dashboard/', include('accounts.admin_urls')),
-    
+    path('api/v1/', include('api.urls')),
+    path(
+        'api/schema/',
+        SpectacularAPIView.as_view(permission_classes=[IsAdminUserOnly]),
+        name='api_schema',
+    ),
+    path(
+        'api/docs/',
+        SpectacularSwaggerView.as_view(
+            url_name='api_schema',
+            permission_classes=[IsAdminUserOnly],
+        ),
+        name='api_docs',
+    ),
 ]
 
 if settings.DEBUG:

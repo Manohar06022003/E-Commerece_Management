@@ -16,6 +16,9 @@
                     <a href="{% url 'shop_categories' %}" class="text-decoration-none">Categories</a>
                     {% if request.user.is_authenticated and not request.user.is_staff and not request.user.is_superuser %}
                         <a href="{% url 'dashboard' %}" class="text-decoration-none">My Dashboard</a>
+                        <a href="{% url 'customer_orders' %}" class="text-decoration-none">My Orders</a>
+                        <a href="{% url 'customer_addresses' %}" class="text-decoration-none">Addresses</a>
+                        <a href="{% url 'customer_profile' %}" class="text-decoration-none">Profile</a>
                         <a href="{% url 'cart_detail' %}" class="text-decoration-none">My Cart</a>
                     {% endif %}
                 </div>

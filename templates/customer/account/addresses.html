@@ -1,0 +1,268 @@
+{% extends "customer_base.html" %}
+
+{% block customer_content %}
+{% include "customer/partials/_breadcrumb.html" with current_label="Saved Addresses" %}
+
+<div class="d-flex flex-wrap align-items-end justify-content-between gap-2 mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Saved Addresses</h1>
+        <p class="section-subtitle mb-0">
+            Manage your shipping addresses and choose a default address for faster checkout.
+        </p>
+    </div>
+    <a href="{% url 'cart_detail' %}" class="btn btn-outline-primary btn-sm">
+        <i class="bi bi-cart3 me-1"></i>Back to Cart
+    </a>
+</div>
+
+<div class="row g-4">
+    <!-- Left Column: Saved Address Cards -->
+    <div class="col-12 col-lg-7">
+        {% if addresses %}
+            <div class="row g-3">
+                {% for addr in addresses %}
+                    <div class="col-12">
+                        <div class="do-card p-3 p-md-4 {% if addr.is_default %}address-card-default{% endif %}">
+                            <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-2">
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="badge-address-type">{{ addr.get_address_type_display }}</span>
+                                    {% if addr.is_default %}
+                                        <span class="status-badge status-delivered">
+                                            <i class="bi bi-check-circle-fill me-1"></i>Default
+                                        </span>
+                                    {% endif %}
+                                </div>
+                                <span class="small text-secondary">Added {{ addr.created_at|date:"M d, Y" }}</span>
+                            </div>
+
+                            <p class="mb-3 lh-base text-dark">
+                                <span class="fw-semibold">{{ addr.door_no }}, {{ addr.street }}</span><br>
+                                {{ addr.city }}, {{ addr.state }} &ndash; <span class="fw-semibold">{{ addr.pincode }}</span>
+                            </p>
+
+                            <div class="d-flex flex-wrap align-items-center gap-2 pt-2 border-top">
+                                {% if not addr.is_default %}
+                                    <form method="post" action="{% url 'customer_address_set_default' addr.address_id %}" class="m-0" data-submit-lock>
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-outline-primary btn-sm">
+                                            <i class="bi bi-star me-1"></i>Set as Default
+                                        </button>
+                                    </form>
+                                {% endif %}
+
+                                <button
+                                    type="button"
+                                    class="btn btn-outline-secondary btn-sm"
+                                    data-bs-toggle="collapse"
+                                    data-bs-target="#editAddressForm{{ addr.address_id }}"
+                                    aria-expanded="false"
+                                    aria-controls="editAddressForm{{ addr.address_id }}"
+                                >
+                                    <i class="bi bi-pencil me-1"></i>Edit
+                                </button>
+
+                                <form
+                                    method="post"
+                                    action="{% url 'customer_address_delete' addr.address_id %}"
+                                    class="m-0 ms-auto"
+                                    onsubmit="return confirm('Delete this shipping address?');"
+                                    data-submit-lock
+                                >
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">
+                                        <i class="bi bi-trash me-1"></i>Delete
+                                    </button>
+                                </form>
+                            </div>
+
+                            <!-- Inline Edit Form Collapse -->
+                            <div class="collapse mt-3 pt-3 border-top" id="editAddressForm{{ addr.address_id }}">
+                                <form method="post" action="{% url 'customer_address_edit' addr.address_id %}" data-submit-lock>
+                                    {% csrf_token %}
+                                    <div class="row g-2">
+                                        <div class="col-12 col-sm-6">
+                                            <label class="form-label small fw-medium mb-1">Address Type</label>
+                                            <select name="address_type" class="form-select form-select-sm" required>
+                                                {% for code, label in address_types %}
+                                                    <option value="{{ code }}" {% if addr.address_type == code %}selected{% endif %}>{{ label }}</option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+                                        <div class="col-12 col-sm-6">
+                                            <label class="form-label small fw-medium mb-1">Door / Flat No.</label>
+                                            <input type="text" name="door_no" value="{{ addr.door_no }}" maxlength="10" class="form-control form-control-sm" required>
+                                        </div>
+                                        <div class="col-12">
+                                            <label class="form-label small fw-medium mb-1">Street / Area</label>
+                                            <input type="text" name="street" value="{{ addr.street }}" maxlength="100" class="form-control form-control-sm" required>
+                                        </div>
+                                        <div class="col-12 col-sm-4">
+                                            <label class="form-label small fw-medium mb-1">City</label>
+                                            <input type="text" name="city" value="{{ addr.city }}" maxlength="50" class="form-control form-control-sm" required>
+                                        </div>
+                                        <div class="col-12 col-sm-4">
+                                            <label class="form-label small fw-medium mb-1">State</label>
+                                            <input type="text" name="state" value="{{ addr.state }}" maxlength="50" class="form-control form-control-sm" required>
+                                        </div>
+                                        <div class="col-12 col-sm-4">
+                                            <label class="form-label small fw-medium mb-1">Pincode</label>
+                                            <input type="text" name="pincode" value="{{ addr.pincode }}" maxlength="6" pattern="[0-9]{6}" class="form-control form-control-sm" required>
+                                        </div>
+                                        <div class="col-12">
+                                            <div class="form-check mt-1">
+                                                <input
+                                                    class="form-check-input"
+                                                    type="checkbox"
+                                                    name="is_default"
+                                                    id="editDefault{{ addr.address_id }}"
+                                                    {% if addr.is_default %}checked{% endif %}
+                                                >
+                                                <label class="form-check-label small" for="editDefault{{ addr.address_id }}">
+                                                    Set as default shipping address
+                                                </label>
+                                            </div>
+                                        </div>
+                                        <div class="col-12 d-flex gap-2 mt-2">
+                                            <button type="submit" class="btn btn-primary btn-sm">Save Changes</button>
+                                            <button
+                                                type="button"
+                                                class="btn btn-outline-secondary btn-sm"
+                                                data-bs-toggle="collapse"
+                                                data-bs-target="#editAddressForm{{ addr.address_id }}"
+                                            >
+                                                Cancel
+                                            </button>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state-box">
+                <div class="empty-state-icon mx-auto" aria-hidden="true">
+                    <i class="bi bi-geo-alt"></i>
+                </div>
+                <h2 class="h6 fw-bold mb-1">No saved addresses yet</h2>
+                <p class="text-secondary small mb-0">
+                    Add your first shipping address using the form to speed up checkout.
+                </p>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Right Column: Add New Address Form -->
+    <div class="col-12 col-lg-5">
+        <div class="do-card p-3 p-md-4 cart-summary-sticky">
+            <h2 class="h6 fw-bold pb-3 mb-3 border-bottom d-flex align-items-center gap-2">
+                <i class="bi bi-plus-circle text-info"></i>
+                <span>Add New Address</span>
+            </h2>
+
+            <form method="post" action="{% url 'customer_addresses' %}" data-submit-lock>
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label for="id_address_type" class="form-label small fw-medium">Address Type</label>
+                    <select id="id_address_type" name="address_type" class="form-select" required>
+                        {% for code, label in address_types %}
+                            <option value="{{ code }}" {% if form_data.address_type == code %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="row g-2 mb-3">
+                    <div class="col-sm-5">
+                        <label for="id_door_no" class="form-label small fw-medium">Door / Flat No.</label>
+                        <input
+                            type="text"
+                            id="id_door_no"
+                            name="door_no"
+                            value="{{ form_data.door_no|default:'' }}"
+                            maxlength="10"
+                            class="form-control"
+                            placeholder="e.g. 12A"
+                            required
+                        >
+                    </div>
+                    <div class="col-sm-7">
+                        <label for="id_pincode" class="form-label small fw-medium">Pincode (6 digits)</label>
+                        <input
+                            type="text"
+                            id="id_pincode"
+                            name="pincode"
+                            value="{{ form_data.pincode|default:'' }}"
+                            maxlength="6"
+                            pattern="[0-9]{6}"
+                            class="form-control"
+                            placeholder="e.g. 600001"
+                            required
+                        >
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="id_street" class="form-label small fw-medium">Street / Landmark</label>
+                    <input
+                        type="text"
+                        id="id_street"
+                        name="street"
+                        value="{{ form_data.street|default:'' }}"
+                        maxlength="100"
+                        class="form-control"
+                        placeholder="Street name, apartment, area"
+                        required
+                    >
+                </div>
+
+                <div class="row g-2 mb-3">
+                    <div class="col-sm-6">
+                        <label for="id_city" class="form-label small fw-medium">City</label>
+                        <input
+                            type="text"
+                            id="id_city"
+                            name="city"
+                            value="{{ form_data.city|default:'' }}"
+                            maxlength="50"
+                            class="form-control"
+                            placeholder="e.g. Chennai"
+                            required
+                        >
+                    </div>
+                    <div class="col-sm-6">
+                        <label for="id_state" class="form-label small fw-medium">State</label>
+                        <input
+                            type="text"
+                            id="id_state"
+                            name="state"
+                            value="{{ form_data.state|default:'' }}"
+                            maxlength="50"
+                            class="form-control"
+                            placeholder="e.g. Tamil Nadu"
+                            required
+                        >
+                    </div>
+                </div>
+
+                <div class="form-check mb-4">
+                    <input
+                        class="form-check-input"
+                        type="checkbox"
+                        id="id_is_default"
+                        name="is_default"
+                        {% if form_data.is_default or not addresses %}checked{% endif %}
+                    >
+                    <label class="form-check-label small" for="id_is_default">
+                        Set as default shipping address
+                    </label>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100 py-2">
+                    <i class="bi bi-geo-alt-fill me-1"></i>Save Address
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

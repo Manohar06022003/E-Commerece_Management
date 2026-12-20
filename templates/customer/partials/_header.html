@@ -100,6 +100,24 @@
                                     </a>
                                 </li>
                                 <li>
+                                    <a class="dropdown-item d-flex align-items-center gap-2" href="{% url 'customer_orders' %}">
+                                        <i class="bi bi-receipt"></i>
+                                        <span>My Orders</span>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item d-flex align-items-center gap-2" href="{% url 'customer_addresses' %}">
+                                        <i class="bi bi-geo-alt"></i>
+                                        <span>Saved Addresses</span>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item d-flex align-items-center gap-2" href="{% url 'customer_profile' %}">
+                                        <i class="bi bi-person-gear"></i>
+                                        <span>My Profile</span>
+                                    </a>
+                                </li>
+                                <li>
                                     <a class="dropdown-item d-flex align-items-center gap-2" href="{% url 'cart_detail' %}">
                                         <i class="bi bi-cart3"></i>
                                         <span>My Cart ({{ cart_item_count }})</span>
@@ -206,6 +224,15 @@
         {% if request.user.is_authenticated and not request.user.is_staff and not request.user.is_superuser %}
             <a href="{% url 'dashboard' %}" class="customer-nav-link {% if active_nav == 'dashboard' %}active{% endif %}">
                 <i class="bi bi-house-door me-2"></i>My Dashboard
+            </a>
+            <a href="{% url 'customer_orders' %}" class="customer-nav-link {% if active_nav == 'orders' %}active{% endif %}">
+                <i class="bi bi-receipt me-2"></i>My Orders
+            </a>
+            <a href="{% url 'customer_addresses' %}" class="customer-nav-link {% if active_nav == 'addresses' %}active{% endif %}">
+                <i class="bi bi-geo-alt me-2"></i>Saved Addresses
+            </a>
+            <a href="{% url 'customer_profile' %}" class="customer-nav-link {% if active_nav == 'profile' %}active{% endif %}">
+                <i class="bi bi-person-gear me-2"></i>My Profile
             </a>
         {% endif %}
         <a href="{% url 'shop_home' %}" class="customer-nav-link {% if active_nav == 'shop' %}active{% endif %}">

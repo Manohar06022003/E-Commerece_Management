@@ -637,3 +637,196 @@ class CustomerDashboardAndNextRedirectTests(TestCase):
         self.assertContains(resp2, 'Flagship Phone')
         self.assertContains(resp2, f'#{order.order_id}')
         self.assertContains(resp2, '₹39,999')
+
+
+
+class CustomerAddressesAndProfileViewsTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.staff = User.objects.create_user(
+            username='addr_view_staff',
+            email='addr_view_staff@example.com',
+            password='StrongPassword123!',
+            is_staff=True,
+        )
+        cls.customer1 = User.objects.create_user(
+            username='addr_view_c1',
+            email='addr_view_c1@example.com',
+            password='StrongPassword123!',
+            phone_number='9876543210',
+        )
+        cls.customer2 = User.objects.create_user(
+            username='addr_view_c2',
+            email='addr_view_c2@example.com',
+            password='StrongPassword123!',
+            phone_number='9876543211',
+        )
+
+    def test_addresses_and_profile_rbac(self):
+        login_url = reverse('login_views')
+        admin_dash = reverse('admin_dashboard')
+        for url in (reverse('customer_addresses'), reverse('customer_profile')):
+            resp_anon = self.client.get(url)
+            self.assertRedirects(resp_anon, f'{login_url}?next={url}')
+
+        self.client.force_login(self.staff)
+        for url in (reverse('customer_addresses'), reverse('customer_profile')):
+            resp_staff = self.client.get(url)
+            self.assertRedirects(resp_staff, admin_dash, fetch_redirect_response=False)
+
+    def test_addresses_crud_atomic_default_protected_error_and_idor(self):
+        addr_url = reverse('customer_addresses')
+        self.client.force_login(self.customer1)
+
+        # GET empty state
+        resp_empty = self.client.get(addr_url)
+        self.assertEqual(resp_empty.status_code, 200)
+        self.assertTemplateUsed(resp_empty, 'customer/account/addresses.html')
+        self.assertContains(resp_empty, 'No saved addresses yet')
+
+        # POST create first address -> automatically default
+        resp1 = self.client.post(
+            addr_url,
+            {
+                'address_type': 'HOME',
+                'door_no': '10A',
+                'street': 'Anna Salai',
+                'city': 'Chennai',
+                'state': 'Tamil Nadu',
+                'pincode': '600002',
+            },
+        )
+        self.assertRedirects(resp1, addr_url)
+        addr1 = Address.objects.get(user=self.customer1, door_no='10A')
+        self.assertTrue(addr1.is_default)
+
+        # POST create second address with is_default=on -> demotes first
+        resp2 = self.client.post(
+            addr_url,
+            {
+                'address_type': 'WORK',
+                'door_no': '22B',
+                'street': 'OMR Tech Park',
+                'city': 'Chennai',
+                'state': 'Tamil Nadu',
+                'pincode': '600096',
+                'is_default': 'on',
+            },
+        )
+        self.assertRedirects(resp2, addr_url)
+        addr1.refresh_from_db()
+        addr2 = Address.objects.get(user=self.customer1, door_no='22B')
+        self.assertFalse(addr1.is_default)
+        self.assertTrue(addr2.is_default)
+
+        # Edit addr1
+        edit_url = reverse('customer_address_edit', args=[addr1.address_id])
+        self.assertRedirects(
+            self.client.post(
+                edit_url,
+                {
+                    'address_type': 'HOME',
+                    'door_no': '10A',
+                    'street': 'Mount Road Updated',
+                    'city': 'Chennai',
+                    'state': 'Tamil Nadu',
+                    'pincode': '600002',
+                },
+            ),
+            addr_url,
+        )
+        addr1.refresh_from_db()
+        self.assertEqual(addr1.street, 'Mount Road Updated')
+
+        # Set addr1 as default
+        set_def_url = reverse('customer_address_set_default', args=[addr1.address_id])
+        self.assertRedirects(self.client.post(set_def_url), addr_url)
+        addr1.refresh_from_db()
+        addr2.refresh_from_db()
+        self.assertTrue(addr1.is_default)
+        self.assertFalse(addr2.is_default)
+
+        # IDOR: customer2 gets 404 on edit/set-default/delete of customer1's address
+        del_url1 = reverse('customer_address_delete', args=[addr1.address_id])
+        self.client.force_login(self.customer2)
+        self.assertEqual(self.client.post(edit_url, {'door_no': 'X'}).status_code, 404)
+        self.assertEqual(self.client.post(set_def_url).status_code, 404)
+        self.assertEqual(self.client.post(del_url1).status_code, 404)
+
+        # ProtectedError: address linked to an Order cannot be deleted and shows flash error
+        self.client.force_login(self.customer1)
+        Order.objects.create(
+            user=self.customer1,
+            total_amount=Decimal('1500.00'),
+            shipping_address=addr2,
+            order_status='PENDING',
+        )
+        del_url2 = reverse('customer_address_delete', args=[addr2.address_id])
+        prot_resp = self.client.post(del_url2, follow=True)
+        self.assertRedirects(prot_resp, addr_url)
+        self.assertTrue(Address.objects.filter(pk=addr2.pk).exists())
+        msgs = [str(m) for m in get_messages(prot_resp.wsgi_request)]
+        self.assertTrue(any('existing order' in m for m in msgs))
+
+        # Deleting default addr1 succeeds and promotes addr2 to default
+        self.assertRedirects(self.client.post(del_url1), addr_url)
+        self.assertFalse(Address.objects.filter(pk=addr1.pk).exists())
+        addr2.refresh_from_db()
+        self.assertTrue(addr2.is_default)
+
+    def test_customer_profile_update_and_password_change(self):
+        profile_url = reverse('customer_profile')
+        self.client.force_login(self.customer1)
+
+        get_resp = self.client.get(profile_url)
+        self.assertEqual(get_resp.status_code, 200)
+        self.assertTemplateUsed(get_resp, 'customer/account/profile.html')
+
+        # Update profile (username, email, phone_number)
+        upd_resp = self.client.post(
+            profile_url,
+            {
+                'action': 'profile',
+                'username': 'addr_view_c1_updated',
+                'email': 'UpdatedC1@Example.com',
+                'first_name': 'Arun',
+                'last_name': 'Kumar',
+                'phone_number': '9998887771',
+            },
+            follow=True,
+        )
+        self.assertRedirects(upd_resp, profile_url)
+        self.customer1.refresh_from_db()
+        self.assertEqual(self.customer1.username, 'addr_view_c1_updated')
+        self.assertEqual(self.customer1.email, 'updatedc1@example.com')
+        self.assertEqual(self.customer1.phone_number, '9998887771')
+
+        # Duplicate email rejected cleanly
+        dup_resp = self.client.post(
+            profile_url,
+            {
+                'action': 'profile',
+                'username': 'addr_view_c1_updated',
+                'email': self.customer2.email,
+                'phone_number': '9998887771',
+            },
+        )
+        self.assertEqual(dup_resp.status_code, 200)
+        self.assertContains(dup_resp, 'An account with this email already exists.')
+
+        # Change password keeps session logged in and accepts new password
+        pwd_resp = self.client.post(
+            profile_url,
+            {
+                'action': 'password',
+                'old_password': 'StrongPassword123!',
+                'new_password1': 'BrandNewPass456!',
+                'new_password2': 'BrandNewPass456!',
+            },
+            follow=True,
+        )
+        self.assertRedirects(pwd_resp, profile_url)
+        self.customer1.refresh_from_db()
+        self.assertTrue(self.customer1.check_password('BrandNewPass456!'))
+        # Still authenticated due to update_session_auth_hash
+        self.assertEqual(self.client.get(profile_url).status_code, 200)
